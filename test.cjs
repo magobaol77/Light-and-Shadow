@@ -1,9 +1,60 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),E=require('./engine.js');
-const cards=vm.runInNewContext(fs.readFileSync(__dirname+'/cards.js','utf8')+';CARDS');
-for(let pos=1;pos<=9;pos++)for(const t of cards){assert.equal(E.canTake(pos,t),t.side==='light'?t.value>pos:t.value<pos);assert.equal(E.move(pos,t),E.canTake(pos,t)?t.value:pos);}
-const s=E.create(cards);assert.equal(s.board.filter(Boolean).length,1);assert.equal(s.compass,s.board[24].value);assert.deepEqual(s.board.map((_,i)=>i).filter(i=>E.valid(s.board,i)),[17,23,25,31]);
-s.compass=7;s.batteries=2;const selected=s.offers.shadow.find(t=>t.value===5);s.selected=selected||null;const offers=JSON.stringify(s.offers);assert(E.spendBattery(s));assert.equal(s.compass,6);assert.equal(s.batteries,1);assert.equal(JSON.stringify(s.offers),offers);assert(E.spendBattery(s));assert(!E.spendBattery(s));s.batteries=2;s.compass=1;assert(!E.spendBattery(s));assert.equal(s.batteries,2);
-let board=Array(49).fill(null);board[24]=cards[0];board[23]=cards[1];board[22]=cards[2];board[21]=cards[3];assert(!E.valid(board,25));assert(E.valid(board,17));assert(!E.valid(board,0));assert(!E.valid(board,-1));
-let completed=0,blocked=0;
-for(let run=0;run<200;run++){const state=E.create(cards);while(state.board.filter(Boolean).length<16){const legal=[...state.offers.light,...state.offers.shadow].filter(t=>E.canTake(state.compass,t));if(!legal.length){if(E.spendBattery(state))continue;blocked++;break;}state.selected=legal[Math.floor(Math.random()*legal.length)];const positions=state.board.map((_,p)=>p).filter(p=>E.valid(state.board,p));assert(positions.length);const expected=state.selected.value;assert(E.place(state,positions[Math.floor(Math.random()*positions.length)]));assert.equal(state.compass,expected);assert.equal(state.offers.light.length,4);assert.equal(state.offers.shadow.length,4);assert(Number.isFinite(E.score(state.board)));const all=[...state.board.filter(Boolean),...state.offers.light,...state.offers.shadow,...state.decks.light,...state.decks.shadow];assert.equal(all.length,86);assert.equal(new Set(all.map(t=>t.id)).size,86);const b=E.bounds(state.board);assert(b.right-b.left<4&&b.bottom-b.top<4);}if(state.board.filter(Boolean).length===16){completed++;assert(!E.spendBattery(state));}}
-console.log(`OK: 200 simulazioni (${completed} complete, ${blocked} senza mosse); direzioni, Batterie, crescita 4x4, 86 tessere conservate.`);
+/* Prove automatiche del motore: node test.cjs */
+const E = require('./engine.js');
+const assert = (c, m) => { if (!c) { console.error('FALLITO: ' + m); process.exit(1); } };
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
+
+function playRandom(n, seed) {
+  const r = rng(seed), s = E.create(Array.from({ length: n }, (_, i) => 'G' + (i + 1)), r);
+  while (s.phase === 'setup') { const p = E.player(s), cells = E.validCells(p, p.start, true); assert(cells.length, 'partenza senza caselle'); E.placeStart(s, cells[Math.floor(r() * cells.length)], 0); }
+  let guard = 0;
+  while (s.phase === 'play' && guard++ < 2000) {
+    if (s.decks.shadow.length) assert(s.offers.shadow.length === 3, 'display Ombra non pieno');
+    const opts = [...s.offers.light.map(t => ['light', t]), ...s.offers.shadow.map(t => ['shadow', t])].filter(([, t]) => E.canTake(s, t));
+    if (!opts.length) {
+      if (s.pending) { E.skipBonus(s); continue; }
+      if (E.player(s).tickets && E.player(s).quota > 1 && r() < 0.7) { E.spendTicket(s); continue; }
+      assert(E.forcedSunset(s), 'nessuna mossa e tramonto forzato rifiutato'); continue;
+    }
+    const [side, t] = opts[Math.floor(r() * opts.length)], cells = E.validCells(E.player(s), t);
+    assert(E.take(s, side, t.id, cells[Math.floor(r() * cells.length)], Math.floor(r() * 4)), 'presa rifiutata');
+  }
+  assert(s.phase === 'end', `partita non finita (${n} giocatori, seme ${seed})`);
+  return s;
+}
+
+const lengths = { 1: [], 2: [], 3: [], 4: [] };
+for (const n of [1, 2, 3, 4]) for (let seed = 1; seed <= 200; seed++) {
+  const s = playRandom(n, seed);
+  for (const p of s.players) {
+    const sc = E.score(p);
+    assert(Number.isFinite(sc.total), 'punteggio non numerico');
+    lengths[n].push(p.board.filter(Boolean).length);
+    assert(p.tickets >= 0 && p.tickets <= E.MAX_TICKETS, 'biglietti fuori limite');
+  }
+}
+for (const n of [1, 2, 3, 4]) { const a = lengths[n]; console.log(`${n} giocatori: tessere piazzate in media ${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1)} (min ${Math.min(...a)}, max ${Math.max(...a)})`); }
+
+/* Controlli puntuali */
+const s = E.create(['A'], rng(7));
+const p = s.players[0];
+const L = id => E.data.LIGHT_TILES.find(t => t.id === id), O = id => E.data.SHADOW_TILES.find(t => t.id === id);
+p.board[0] = { tile: L('L43'), rot: 0 }; p.board[1] = { tile: L('L43'), rot: 0 };
+let sc = E.score(p); assert(sc.rows[0][1] === 2 * 6, 'Pascolo: 2 tessere × 6 mucche');
+p.board[6] = { tile: E.data.SHADOW_TILES.find(t => t.cat === 'Pascolo' && t.n === 1), rot: 0 }; sc = E.score(p); assert(sc.rows[0][1] === 3 * 5, 'Lupo: toglie una mucca, allarga l’area');
+{ const t = E.create(['B'], rng(3)), q = t.players[0]; const lg = E.data.LIGHT_TILES.find(x => x.cat === 'Lago');
+  for (const i of E.AREAS['L1']) q.board[i] = { tile: lg, rot: 0 };
+  const row = E.score(q).rows.find(r => r[0].startsWith('Aree chiuse')); assert(row[1] === 3, 'area da 2 chiusa vale 3'); }
+{ /* borgo Nord (riga 0, colonna 1) collegato alla Malga (riga 2, colonna 2) */
+  const t = E.create(['C'], rng(5)), q = t.players[0];
+  const byPath = path => E.data.LIGHT_TILES.find(x => x.path === path);
+  q.board[8] = { tile: byPath('Dritto'), rot: 0 };   /* (1,2): nord-sud */
+  q.board[2] = { tile: byPath('Curva'), rot: 2 };    /* (0,2): sud-ovest */
+  q.board[1] = { tile: byPath('Curva'), rot: 0 };    /* (0,1): nord-est, verso il borgo */
+  const net = E.connected(q.board);
+  assert(net.villages.length === 1 && net.villages[0] === 'V1', 'borgo Nord collegato');
+  assert(net.tiles === 3, 'rete di 3 tessere');
+  assert(E.score(q).rows.find(r => r[0].startsWith('Sentieri'))[1] === 3, 'sentieri: 1 PV per tessera');
+  q.board[1] = { tile: byPath('Curva'), rot: 1 };    /* girata: non arriva più al borgo */
+  assert(E.connected(q.board).villages.length === 0 && E.connected(q.board).tiles === 0, 'senza borgo la rete non vale');
+}
+console.log('Tutte le prove superate.');

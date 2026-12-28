@@ -1,43 +1,214 @@
-/* The numeric card IDs are taken directly from the source workbook. */
+/* Solatìo e Bacìo — motore di gioco (regole v0.4). Nessuna dipendenza dal browser. */
 const Engine = (() => {
- const row=i=>Math.floor(i/7),col=i=>i%7;
- function bounds(board){const positions=board.map((t,i)=>t?i:null).filter(i=>i!==null);return {top:Math.min(...positions.map(row)),bottom:Math.max(...positions.map(row)),left:Math.min(...positions.map(col)),right:Math.max(...positions.map(col))};}
- function context(board,p){
-  const all=board.map((t,i)=>t?{...t,p:i}:null).filter(Boolean);
-  const r=all.filter(t=>row(t.p)===row(p)),c=all.filter(t=>col(t.p)===col(p));
-  const adjacent=(a,b)=>Math.abs(row(a)-row(b))+Math.abs(col(a)-col(b))===1;
-  const a=all.filter(t=>adjacent(t.p,p));
-  const d=all.filter(t=>Math.abs(row(t.p)-row(p))===Math.abs(col(t.p)-col(p)));
-  const union=(...sets)=>[...new Map(sets.flat().map(t=>[t.p,t])).values()];
-  const n=(s,icon)=>s.reduce((v,t)=>v+t.icons.filter(x=>x===icon).length,0);
-  const b=(s,biome)=>s.filter(t=>t.biome===biome).length;
-  const l=s=>s.filter(t=>t.side==='light').length,sh=s=>s.filter(t=>t.side==='shadow').length;
-  const distinct=s=>new Set(s.flatMap(t=>t.icons)).size,biomes=s=>new Set(s.map(t=>t.biome)).size;
-  const rows=[...new Set(all.map(t=>row(t.p)))].map(x=>all.filter(t=>row(t.p)===x));
-  return {all,r,c,a,d,union,n,b,l,sh,distinct,biomes,rows,adjacent};
- }
- function effect(board,p){
-  const t=board[p];if(!t)return 0;
-  const box=bounds(board);
-  const center=i=>row(i)>box.top&&row(i)<box.bottom&&col(i)>box.left&&col(i)<box.right;
-  const edge=i=>!center(i),corner=i=>[box.top,box.bottom].includes(row(i))&&[box.left,box.right].includes(col(i));
-  const {all,r,c,a,d,union,n,b,l,sh,distinct,biomes,rows,adjacent}=context(board,p);
-  const rc=union(r,c),border=all.filter(t=>edge(t.p));
-  if(t.side==='shadow'){
-   const conditions={1:n(all,'Albero')>=1,2:b(all,'Acqua')>=4,3:n(all,'Uccello')>=2,4:n(all,'Fiore')>=2,5:n(all,'Fungo')>=3,6:rows.length===4&&rows.every(x=>b(x,'Acqua')>=1),7:n(rc,'Mammifero')>=2,8:n(rc,'Fiore')>=2,9:n(all.filter(x=>x.p!==p&&Math.abs(row(x.p)-row(p))<=1&&Math.abs(col(x.p)-col(p))<=1),'Albero')>=1,10:b(union(c,a),'Acqua')>=1,11:n(rc,'Fungo')>=2,12:biomes(r)>=3,13:n(c,'Albero')>=2,14:b(r,'Acqua')>=2,15:n(d,'Uccello')>=2,16:n(a,'Fiore')>=1,17:l(r)>=3,18:center(p),19:edge(p),20:b(a,'Prateria')>=1,21:n(r,'Albero')>=2,22:b(c,'Acqua')>=2,23:n(r,'Mammifero')>=2,24:n(c,'Fiore')>=2,25:n(c,'Albero')>=1,26:b(r,'Acqua')>=1,27:n(a,'Uccello')>=1,28:n(a,'Fiore')>=1,29:l(a)>=2,30:corner(p)};
-   return conditions[t.number]?Number(t.effect.match(/-\d+/)[0]):0;
+  const D = typeof module !== 'undefined' && typeof LIGHT_TILES === 'undefined' ? require('./data.js') : { LIGHT_TILES, SHADOW_TILES, OBJECTIVES, COMPLAINTS, BOARD_LAYOUT, VIEWPOINTS };
+  const SIZE = 6, CELLS = SIZE * SIZE;
+  const LETTER = { Pascolo: 'P', Bosco: 'B', Lago: 'L', Baita: 'A', Vetta: 'G' };
+  const CAT_OF = { P: 'Pascolo', B: 'Bosco', L: 'Lago', A: 'Baita', G: 'Vetta', S: 'Malga' };
+  const PATHS = { Nessuno: [], Dritto: [0, 2], Curva: [0, 1], Bivio: [0, 1, 3], Incrocio: [0, 1, 2, 3] };
+  const MAX_TICKETS = 5, LIGHT_OFFER = 4, SHADOW_OFFER = 3, SUNSETS_PER_PLAYER = 4;
+  const row = i => Math.floor(i / SIZE), col = i => i % SIZE, idx = (r, c) => r * SIZE + c;
+  const areaOf = i => D.BOARD_LAYOUT[row(i)][col(i)];
+  const typeOf = i => areaOf(i)[0];
+  const MALGA = (() => { for (let i = 0; i < CELLS; i++) if (typeOf(i) === 'S') return i; return -1; })();
+  const AREAS = (() => { const a = {}; for (let i = 0; i < CELLS; i++) { const id = areaOf(i); if (id[0] === 'S') continue; (a[id] = a[id] || []).push(i); } return a; })();
+  const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+  const neighbour = (i, s) => { const r = row(i) + DIRS[s][0], c = col(i) + DIRS[s][1]; return r < 0 || r >= SIZE || c < 0 || c >= SIZE ? -1 : idx(r, c); };
+  const neighbours = i => [0, 1, 2, 3].map(s => neighbour(i, s)).filter(n => n >= 0);
+
+  function shuffle(a, rng) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function sides(cell) { if (!cell) return []; return (PATHS[cell.tile.path] || []).map(s => (s + cell.rot) % 4); }
+  function tileSides(tile, rot) { return (PATHS[tile.path] || []).map(s => (s + rot) % 4); }
+
+  function create(names, rng = Math.random) {
+    const n = names.length;
+    const light = shuffle(D.LIGHT_TILES, rng);
+    const shadowDeck = shuffle(D.SHADOW_TILES, rng);
+    const s = {
+      version: 3, phase: 'setup', current: 0, endTriggered: false, turn: 1, sunsets: SUNSETS_PER_PLAYER * n,
+      players: names.map(name => ({ name, board: Array(CELLS).fill(null), quota: null, tickets: 0, debt: 0, repaired: {}, start: null, villages: 0 })),
+      decks: { light, shadow: shadowDeck }, offers: { light: [], shadow: [] }, pending: null, log: []
+    };
+    s.offers.light = s.decks.light.splice(0, LIGHT_OFFER);
+    s.offers.shadow = s.decks.shadow.splice(0, SHADOW_OFFER);
+    for (const p of s.players) p.start = s.decks.light.shift();
+    s.log.push(`Nuova partita: ${n} ${n === 1 ? 'giocatore' : 'giocatori'}, ${SUNSETS_PER_PLAYER * n} tramonti (${SUNSETS_PER_PLAYER} per giocatore).`);
+    s.log.push(`${s.players[0].name}: piazza la tessera di partenza (${s.players[0].start.cat} ${s.players[0].start.value}).`);
+    return s;
   }
-  const values={1:0,2:n(r,'Fiore'),3:n(a,'Fungo')>=1?2:0,4:n(border,'Uccello')>=2?2:0,5:center(p)?2:0,6:n(a,'Mammifero')>=1?2:0,7:0,8:2*sh(a),9:2*n(d,'Uccello'),10:n(a,'Albero')?3:0,11:2*l(a),12:n(r,'Fungo')>=2?3:0,13:0,14:sh(a)?6:0,15:2*n(r,'Uccello'),16:4*n(a,'Albero'),17:n(c,'Fiore')+n(c,'Fungo'),18:edge(p)&&!sh(a)?7:0,19:2*distinct(d),20:n(a,'Fiore')?7:0,21:biomes(r)>=3?5:0,22:2*biomes(r),23:5*n(all.filter(x=>center(x.p)),'Mammifero'),24:3*n(rc,'Mammifero'),25:3*n(union(a,r),'Fungo'),26:3*b(c,'Acqua'),27:b(r,'Montagna')===1?12:0,28:2*(n(r,'Uccello')+n(r,'Mammifero')),29:3*l(a),30:center(p)?8:0,31:6*n(c,'Uccello'),32:2*n(all,'Fiore'),33:4*n(r,'Albero'),34:2*n(all,'Albero'),35:2*distinct(c),36:5*sh(a),37:2*n(all,'Fiore'),38:3*b(rc,'Acqua'),39:2*(n(d,'Uccello')+n(d,'Mammifero')),40:r.length===4&&!sh(r)?10:0,41:3*n(all.filter(x=>all.some(y=>y.side==='shadow'&&adjacent(x.p,y.p))),'Fungo'),42:5*biomes(r),43:2*distinct(rc),44:5*n(rc,'Albero'),45:2*n(all,'Fungo'),46:3*l(c),47:9*rows.filter(x=>x.length===4&&!sh(x)).length,48:2*n(all,'Mammifero'),49:3*distinct(c),50:2*(n(r,'Albero')+n(r,'Fiore')+n(r,'Fungo')),51:n(a,'Albero')?1:0,52:n(c,'Fiore')?4:0,53:n(r,'Fungo')>=2?4:0,54:2*n(r,'Uccello'),55:2*n(d,'Albero'),56:2*n(all,'Fiore')};
-  if(!(t.number in values))throw Error('Effetto sconosciuto');return values[t.number];
- }
- const canTake=(position,t)=>!!t&&(t.side==='light'?t.value>position:t.value<position);
- const move=(position,t)=>canTake(position,t)?t.value:position;
- function valid(board,p){if(!Number.isInteger(p)||p<0||p>=49||board[p]||board.filter(Boolean).length>=16)return false;if(!board.some(Boolean))return p===24;const b=bounds(board);return Math.max(b.bottom,row(p))-Math.min(b.top,row(p))<4&&Math.max(b.right,col(p))-Math.min(b.left,col(p))<4&&board.some((t,i)=>t&&Math.abs(row(i)-row(p))+Math.abs(col(i)-col(p))===1);}
- const score=board=>board.reduce((s,t,p)=>s+(t&&t.kind!=='Istantanea'?effect(board,p):0),0);
- function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
- function create(cards){const light=shuffle(cards.filter(t=>t.side==='light')),shadow=shuffle(cards.filter(t=>t.side==='shadow'));const start=light.pop();const s={board:Array(49).fill(null),compass:start.value,batteries:2,start:null,selected:null,decks:{light,shadow},offers:{light:light.splice(0,4),shadow:shadow.splice(0,4)},log:[`Partenza estratta e piazzata al centro: ${start.side==='light'?'Luce':'Ombra'} ${start.value}. Bussola sul ${start.value}. Dotazione iniziale: 2 Batterie.`]};s.board[24]=start;if(start.kind==='Istantanea'){const gain=effect(s.board,24);s.batteries+=gain;if(gain)s.log.push(`Effetto iniziale: +${gain} Batterie.`);}return s;}
- function place(s,p){const t=s.selected;if(!canTake(s.compass,t)||!valid(s.board,p))return false;const offer=s.offers[t.side],idx=offer.findIndex(x=>x.id===t.id);if(idx<0)return false;s.board[p]=t;let gain=0;if(t.kind==='Istantanea'){gain=effect(s.board,p);s.batteries+=gain;}s.compass=move(s.compass,t);const next=s.decks[t.side].shift();if(next)offer[idx]=next;else offer.splice(idx,1);s.selected=null;s.log.push(`${t.side==='light'?'Luce':'Ombra'} ${t.value} in (${col(p)-3}, ${row(p)-3}). Bussola ${s.compass}${gain?`; +${gain} Batterie`:''}.`);return true;}
- function spendBattery(s){if(s.batteries<1||s.compass<=1||s.board.filter(Boolean).length>=16)return false;s.batteries--;s.compass--;if(s.selected&&!canTake(s.compass,s.selected))s.selected=null;s.log.push(`Azione gratuita: 1 Batteria spesa. Bussola sul ${s.compass}.`);return true;}
- return {effect,score,move,canTake,valid,create,place,spendBattery,bounds,row,col};
+
+  const player = s => s.players[s.current];
+  const sunsetsLeft = s => Math.max(0, s.sunsets);
+
+  function validCell(p, tile, i, setup = false) {
+    if (i < 0 || i >= CELLS || p.board[i] || typeOf(i) === 'S') return false;
+    if (typeOf(i) !== LETTER[tile.cat]) return false;
+    if (setup) return true;
+    return neighbours(i).some(n => n === MALGA || p.board[n]);
+  }
+  function validCells(p, tile, setup = false) { const out = []; for (let i = 0; i < CELLS; i++) if (validCell(p, tile, i, setup)) out.push(i); return out; }
+
+  function reachable(s, tile) {
+    const p = player(s);
+    if (s.pending && s.pending.type === 'baita') return tile.value <= s.pending.max;
+    return tile.side === 'light' ? tile.value > p.quota : tile.value < p.quota;
+  }
+  function canTake(s, tile) { return s.phase === 'play' && reachable(s, tile) && validCells(player(s), tile).length > 0; }
+  function anyTake(s) { return [...s.offers.light, ...s.offers.shadow].some(t => canTake(s, t)); }
+
+  function placeStart(s, i, rot = 0) {
+    if (s.phase !== 'setup') return false;
+    const p = player(s), t = p.start;
+    if (!validCell(p, t, i, true)) return false;
+    p.board[i] = { tile: t, rot }; p.quota = t.value; p.start = null;
+    let extra = '';
+    if (t.cat === 'Bosco') { const got = Math.min(MAX_TICKETS - p.tickets, t.n); p.tickets += got; extra = `, +${got} slitte`; }
+    s.log.push(`${p.name} parte da ${t.cat} ${t.value}: altimetro a quota ${t.value}${extra}.`);
+    villageCheck(s, p);
+    if (s.current < s.players.length - 1) { s.current++; s.log.push(`${player(s).name}: piazza la tessera di partenza (${player(s).start.cat} ${player(s).start.value}).`); }
+    else { s.current = 0; s.phase = 'play'; s.log.push(`Inizia la partita. Tocca a ${player(s).name}.`); }
+    return true;
+  }
+
+  function spendTicket(s) {
+    const p = player(s);
+    if (s.phase !== 'play' || s.pending || p.tickets < 1 || p.quota <= 1) return false;
+    p.tickets--; p.quota--;
+    s.log.push(`${p.name} scende in slitta: quota ${p.quota}.`);
+    return true;
+  }
+
+  function take(s, side, id, i, rot = 0) {
+    if (s.phase !== 'play') return false;
+    const offer = s.offers[side], k = offer.findIndex(t => t.id === id);
+    if (k < 0) return false;
+    const t = offer[k], p = player(s);
+    if (!reachable(s, t) || !validCell(p, t, i)) return false;
+    const bonus = s.pending && s.pending.type === 'baita';
+    p.board[i] = { tile: t, rot };
+    offer.splice(k, 1);
+    const next = s.decks[side].shift(); if (next) offer.splice(k, 0, next);
+    if (!bonus) p.quota = t.value;
+    const what = `${t.side === 'light' ? 'Luce' : 'Ombra'} ${t.cat} ${t.value}`;
+    let msg = bonus ? `${p.name} (Baita) prende ${what}, l’altimetro resta a ${p.quota}` : `${p.name} prende ${what}: quota ${p.quota}`;
+    s.pending = null;
+    if (t.side === 'light' && t.cat === 'Bosco') { const got = Math.min(MAX_TICKETS - p.tickets, t.n); p.tickets += got; msg += `, +${got} slitte${got < t.n ? ` (${t.n - got} perse: massimo ${MAX_TICKETS})` : ''}`; }
+    if (t.side === 'shadow') {
+      s.sunsets--;
+      msg += ` · tramonto (${sunsetsLeft(s)} rimasti)`;
+      if (t.cat === 'Bosco') { const pay = Math.min(p.tickets, t.n); p.tickets -= pay; p.debt += t.n - pay; msg += ` · frana: −${pay} slitte${t.n - pay ? `, debito ${t.n - pay}` : ''}`; }
+    }
+    s.log.push(msg + '.');
+    villageCheck(s, p);
+    if (t.side === 'light' && t.cat === 'Baita' && !bonus) {
+      s.pending = { type: 'baita', max: t.n };
+      if (anyTake(s)) { s.log.push(`Baita: ${p.name} può prendere un’altra tessera di valore ≤ ${t.n}.`); return true; }
+      s.pending = null; s.log.push('Baita: nessuna tessera prendibile.');
+    }
+    endTurn(s);
+    return true;
+  }
+
+  function skipBonus(s) { if (!s.pending) return false; s.log.push(`${player(s).name} rinuncia alla tessera della Baita.`); s.pending = null; endTurn(s); return true; }
+
+  function forcedSunset(s) {
+    if (s.phase !== 'play' || s.pending || anyTake(s)) return false;
+    const p = player(s);
+    s.sunsets--; p.quota = 1;
+    s.log.push(`${p.name} non può prendere nulla: il sole tramonta (${sunsetsLeft(s)} tramonti rimasti) e torna a quota 1.`);
+    endTurn(s);
+    return true;
+  }
+
+  function repair(s, i) {
+    const p = player(s), c = p.board[i];
+    if (s.phase !== 'play' || !c || c.tile.side !== 'shadow' || c.tile.cat !== 'Baita' || p.repaired[i] || p.tickets < c.tile.n) return false;
+    p.tickets -= c.tile.n; p.repaired[i] = true;
+    s.log.push(`${p.name} ripara la Baita in rovina con ${c.tile.n} slitte.`);
+    return true;
+  }
+
+  function villageCheck(s, p) {
+    const now = connected(p.board).villages.length;
+    while (p.villages < now) {
+      p.villages++;
+      const got = Math.min(MAX_TICKETS - p.tickets, p.villages);
+      p.tickets += got;
+      s.log.push(`${p.name} collega un borgo alla Malga (${p.villages} in tutto): +${got} slitte${got < p.villages ? ` (${p.villages - got} perse: massimo ${MAX_TICKETS})` : ''}.`);
+    }
+  }
+
+  function endTurn(s) {
+    if (!s.endTriggered && sunsetsLeft(s) === 0) { s.endTriggered = true; s.log.push('L’ultimo tramonto è passato: si completa il giro.'); }
+    if (s.endTriggered && s.current === s.players.length - 1) { s.phase = 'end'; s.log.push('Fine dell’estate: partita conclusa.'); return; }
+    s.current = (s.current + 1) % s.players.length;
+    if (s.current === 0) s.turn++;
+    s.log.push(`Tocca a ${player(s).name} (quota ${player(s).quota}).`);
+  }
+
+  /* ---------- punteggio ---------- */
+  function groups(board, test) {
+    const seen = new Set(), out = [];
+    for (let i = 0; i < CELLS; i++) {
+      if (seen.has(i) || !board[i] || !test(board[i].tile)) continue;
+      const g = [i]; seen.add(i);
+      for (let k = 0; k < g.length; k++) for (const n of neighbours(g[k])) if (!seen.has(n) && board[n] && test(board[n].tile)) { seen.add(n); g.push(n); }
+      out.push(g);
+    }
+    return out;
+  }
+  function paths(board) {
+    const parent = {}; const find = x => parent[x] === x ? x : (parent[x] = find(parent[x]));
+    const nodes = []; for (let i = 0; i < CELLS; i++) if (board[i] || i === MALGA) { parent[i] = i; nodes.push(i); }
+    const sideSet = i => i === MALGA ? [0, 1, 2, 3] : sides(board[i]);
+    for (const i of nodes) for (const sd of sideSet(i)) { const n = neighbour(i, sd); if (n >= 0 && parent[n] !== undefined && sideSet(n).includes((sd + 2) % 4)) parent[find(i)] = find(n); }
+    const nets = {};
+    for (const i of nodes) { const r = find(i); (nets[r] = nets[r] || { cells: [], points: new Set() }).cells.push(i); }
+    for (const v of D.VIEWPOINTS) { const i = idx(v.r, v.c); if (parent[i] !== undefined && sideSet(i).includes(v.side)) nets[find(i)].points.add(v.id); }
+    return Object.values(nets).map(n => ({ tiles: n.cells.filter(c => c !== MALGA).length, points: [...n.points], hasMalga: n.cells.includes(MALGA) }));
+  }
+
+  function connected(board) {
+    const net = paths(board).find(n => n.hasMalga) || { tiles: 0, points: [] };
+    return { tiles: net.points.length ? net.tiles : 0, villages: net.points, raw: net.tiles };
+  }
+
+  function score(p) {
+    const b = p.board, rows = [];
+    const has = (i) => !!b[i];
+    const areas = Object.entries(AREAS).map(([id, cells]) => ({ id, type: id[0], cells, filled: cells.filter(has).length }));
+    const complete = areas.filter(a => a.filled === a.cells.length);
+    const started = areas.filter(a => a.filled > 0 && a.filled < a.cells.length);
+    const pasc = groups(b, t => t.cat === 'Pascolo').map(g => {
+      const cows = g.reduce((n, i) => n + (b[i].tile.side === 'light' ? b[i].tile.cows || 0 : -(b[i].tile.n || 0)), 0);
+      const eff = Math.max(0, cows); return { size: g.length, cows: eff, points: g.length * eff };
+    });
+    const pascPts = pasc.reduce((n, g) => n + g.points, 0);
+    const placed = [...b.keys()].filter(has).map(i => ({ i, t: b[i].tile }));
+    const lakePts = placed.filter(x => x.t.side === 'light' && x.t.cat === 'Lago').reduce((n, x) => n + x.t.n * complete.length, 0);
+    const link = connected(b);
+    const pathPts = link.tiles;
+    const viewpoints = link.villages.length;
+    const largest = pasc.slice().sort((a, c) => c.size - a.size || c.cows - a.cows)[0];
+    const counts = {
+      OB1: pasc.length, OB2: placed.filter(x => x.t.side === 'light' && x.t.cat === 'Baita').length, OB3: p.tickets,
+      OB4: largest ? largest.cows : 0, OB5: viewpoints, OB6: placed.filter(x => x.t.cat === 'Bosco').length,
+      OB7: complete.filter(a => a.cells.length >= 3).length, OB8: placed.filter(x => x.t.side === 'light' && x.t.cat === 'Lago').length,
+      LA1: started.filter(a => a.type === 'P').length, LA2: started.length, LA3: placed.filter(x => x.t.side === 'light' && x.t.cat === 'Baita').length
+    };
+    const objPts = placed.filter(x => x.t.side === 'light' && x.t.cat === 'Vetta').reduce((n, x) => n + x.t.x * counts[x.t.obj], 0);
+    const lamPts = -placed.filter(x => x.t.side === 'shadow' && x.t.cat === 'Vetta').reduce((n, x) => n + x.t.x * counts[x.t.obj], 0);
+    const incompleteIds = new Set(areas.filter(a => a.filled < a.cells.length).map(a => a.id));
+    const swampPts = -placed.filter(x => x.t.side === 'shadow' && x.t.cat === 'Lago').reduce((n, x) => {
+      const touched = new Set([x.i, ...neighbours(x.i)].filter(c => c !== MALGA).map(areaOf).filter(id => incompleteIds.has(id)));
+      return n + x.t.n * touched.size;
+    }, 0);
+    const ruinPts = -placed.filter(x => x.t.side === 'shadow' && x.t.cat === 'Baita' && !p.repaired[x.i]).reduce((n, x) => n + 2 * x.t.n, 0);
+    const closePts = complete.reduce((n, a) => n + a.cells.length * (a.cells.length + 1) / 2, 0);
+    rows.push(['Pascoli (tessere × mucche)', pascPts], ['Aree chiuse (1/3/6/10/15)', closePts], ['Laghi (aree complete: ' + complete.length + ')', lakePts], ['Sentieri verso i borghi (' + viewpoints + ' collegati)', pathPts],
+      ['Dalla vetta (obiettivi)', objPts], ['Slitte', p.tickets], ['Nebbia', lamPts], ['Paludi', swampPts], ['Baite in rovina', ruinPts], ['Debito da frana', -p.debt]);
+    return { total: rows.reduce((n, r) => n + r[1], 0), rows, pasc, complete: complete.length, counts };
+  }
+
+  return { SIZE, CELLS, MALGA, AREAS, CAT_OF, MAX_TICKETS, SUNSETS_PER_PLAYER, connected, create, validCell, validCells, reachable, canTake, anyTake, placeStart, spendTicket, take, skipBonus, forcedSunset, repair, score, sides, tileSides, areaOf, typeOf, row, col, sunsetsLeft, player, data: D };
 })();
-if(typeof module!=='undefined')module.exports=Engine;
+if (typeof module !== 'undefined') module.exports = Engine;

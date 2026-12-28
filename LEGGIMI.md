@@ -1,13 +1,54 @@
-# Recycle Combo e Recycle Domino
+# Solatìo e Bacìo — prototipo v1.0
 
-Apri index.html oppure Apri il gioco.cmd. Nel menu iniziale scegli una delle due versioni. Cataloghi, partita, annullamento e salvataggio sono separati. Il salvataggio Combo preesistente resta disponibile.
+Apri `index.html` (o fai doppio clic su `Apri il gioco.cmd`). Funziona senza connessione e salva la partita su questo computer.
 
-Combo conserva le tessere e gli effetti modificati il 22 settembre 2026.
+## Cosa c'è
+- Solitario e 2–4 giocatori a turni sullo stesso schermo.
+- Catalogo dei mazzi Luce (56) e Ombra (16).
+- Plancia 6×6 uguale per tutti, con Malga al centro e 4 punti panoramici.
+- Annulla, salvataggio automatico, punteggio provvisorio sempre visibile.
 
-Domino usa esclusivamente 1.1/TESSERE_LUCE_OMBRA_NUOVA_VERSIONE.xlsx: 56 Luce e 30 Ombra, con 83 Alberi, 36 Animali, 14 Batterie e 70 Immondizie. I valori attesi del foglio non sono punti reali di gioco. I dati sono incorporati in domino-cards.js e non si aggiornano automaticamente modificando il foglio.
+## Da dove vengono i dati
+`data.js` è generato da `Solatìo e Bacìo - tessere Luce e Ombra v1.0.xlsx`. Se cambi il foglio, i dati dell'app non si aggiornano da soli.
 
-Setup comune: partenza Luce casuale, 2 Batterie più quelle della tessera iniziale, due display da quattro tessere, bussola al valore iniziale. Luce richiede un valore superiore, Ombra inferiore. Una Batteria consente un passo a sinistra senza consumare il turno. Il regno cresce per adiacenza ortogonale entro 4 righe e 4 colonne e termina a 16 tessere.
+## Regole implementate
+- Partenza: ogni giocatore riceve una tessera Luce casuale, la piazza su una casella del suo colore (ovunque) e parte dalla sua quota. Una Baita di partenza non dà la tessera extra; un Bosco dà i suoi slitte.
+- Display: 4 Luce e 3 Ombra, sempre riforniti dal mazzo intero. Segnatempo: 4 tramonti per giocatore; ogni Ombra presa ne consuma uno.
+- Luce sopra la quota, Ombra sotto. Slitte: un passo giù per slitta, massimo 5 slitte.
+- Piazzamento su casella del proprio colore, adiacente a una propria tessera o alla Malga. Clicca una casella per provare la tessera, cliccala di nuovo per ruotarla (o tasto R), poi conferma.
+- Fine: quando i tramonti arrivano a zero si completa il giro.
+- Punteggio: aree chiuse (1/3/6/10/15 per aree da 1-5 caselle), Pascoli (tessere × mucche, i lupi tolgono mucche), Laghi (N PV per area completa), sentieri continui tra due punti panoramici (1 PV per tessera), obiettivi del Borgo, slitte avanzate, Lamentele, Paludi, Baite in rovina (−2N se non riparate), debito da frana.
 
-Domino: ogni Animale dà 1 PV. Ogni area connessa di un bioma dà numero di tessere × Alberi contenuti. Anche le tessere Ombra ampliano il bioma corrispondente. Nero è neutro. Le icone Batteria danno risorse subito, senza punti diretti.
+## Scelte provvisorie dell'app (da decidere al tavolo)
+- Se un giocatore non può prendere nulla e non ha slitte utili, consuma comunque un tramonto e torna a quota 1.
+- La Palude conta le aree incomplete della sua casella e delle quattro vicine.
+- Le "aree" del Pascolo sono gruppi connessi di tessere Pascolo; le "aree" per Lago, obiettivi e Lamentele sono le aree stampate sulla plancia.
+- Sentieri: la Malga è un crocevia ma non conta come tessera.
 
-Il riepilogo mostra anche la quantità di Immondizie nel cumulo connesso più grande, nella riga più sporca e nella colonna più sporca. Nel solitario il totale esclude confronti con avversari. Il multigiocatore e gli automi restano da implementare, come nella versione Combo. Il motore espone il confronto fra griglie: maggioranza Animali +2, e per ciascuna classifica Immondizie -5/-2. Parità e applicazione in solitario restano da confermare con l’autore prima del multigiocatore.
+## Prove
+`node test.cjs` gioca 800 partite casuali (1–4 giocatori) e verifica che finiscano tutte.
+
+## Novità v0.5
+- 4 tramonti per giocatore invece di 3.
+- Il display Ombra resta sempre a 3: la pila dei tramonti è un segnatempo separato dal mazzo.
+- Piazzamento in due passi con anteprima e rotazione sulla plancia.
+- Limite: a 4 giocatori servono fino a 16 Ombra prese più 3 in display, ma il mazzo ne ha 16; verso la fine il display può restare con meno di 3 tessere.
+- Aree chiuse: ogni area della plancia riempita vale 1/3/6/10/15 PV (da 1 a 5 caselle).
+
+## Novità v0.8
+- Borgo diventa Vetta (Colle 2-4, Cima 5-7, Vetta 8-9): «dalla vetta vedi…», obiettivi. Le Lamentele diventano Nebbia.
+- I punti panoramici diventano 4 borghi sui bordi. Collegare un nuovo borgo alla Malga dà tante slitte quanti sono i borghi collegati (1, 2, 3, 4).
+- Sentieri: a fine partita 1 PV per ogni tessera della rete collegata alla Malga che raggiunge almeno un borgo.
+
+## Novità v0.8
+- La teleferica diventa la Slitta: il Bosco e i borghi collegati danno slitte, ogni slitta fa scendere di 1 quota, a fine partita ogni slitta vale 1 PV (massimo 5).
+- Il motore riconosce anche i sentieri da 0 segmenti (Nessuno) e da 4 (Incrocio), per le prossime prove.
+
+## Novità v1.0
+- 8 borghi, 2 per lato.
+- Sentieri da 0, 2, 3 o 4 segmenti (circa 10/30/40/20%), distribuiti in modo da rifinire il bilanciamento delle tessere.
+
+## Novità v1.0
+- Nuovo menu: Solitario, Contro automi (1-3), Stesso schermo (2-4), Online con codice.
+- Automi (bot.js): valutano ogni mossa possibile per i punti che porta, spingono un po' la rete di sentieri, scendono all'Ombra solo quando conviene.
+- Online con codice, come in Forza Quattro Terre: collegamento diretto tra i browser con PeerJS, serve internet. Chi ospita apre il tavolo (2-4 posti, ognuno giocatore collegato o automa), ottiene un codice di 4 lettere e lo manda agli altri, che lo scrivono in «Online con codice». Chi ospita tiene la partita e gioca gli automi: deve tenere aperta la pagina. Se si scollega, dal menu «Riapri il tavolo» riapre lo stesso codice; chi entra di nuovo con lo stesso nome riprende il suo posto.
