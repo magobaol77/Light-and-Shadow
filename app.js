@@ -1,8 +1,8 @@
-/* Solatìo e Bacìo — interfaccia del prototipo v1.3: solitario, contro automi, stesso schermo, online con codice. */
+/* Solatìo e Bacìo — interfaccia del prototipo v1.4: solitario, contro automi, stesso schermo, online con codice. */
 const $ = id => document.getElementById(id);
-const KEY = 'solatio-bacio-app-v13';
-const HOST_KEY = 'solatio-bacio-host-v13';
-const GUEST_KEY = 'solatio-bacio-guest-v13';
+const KEY = 'solatio-bacio-app-v14';
+const HOST_KEY = 'solatio-bacio-host-v14';
+const GUEST_KEY = 'solatio-bacio-guest-v14';
 const COLORS = { Pascolo: 'pascolo', Bosco: 'bosco', Lago: 'lago', Baita: 'baita', Vetta: 'vetta', Malga: 'malga' };
 const BOT_NAMES = ['Automa Stambecco', 'Automa Marmotta', 'Automa Aquila'];
 const MODE_LABEL = { solo: 'Solitario', bots: 'Contro automi', local: 'Stesso schermo', online: 'Online' };
@@ -12,7 +12,7 @@ let mode = 'solo', setupMode = 'solo', botTimer = null;
 let setupNames = ['Giocatore 1', 'Giocatore 2', 'Giocatore 3', 'Giocatore 4'];
 
 /* ---------- salvataggi ---------- */
-function loadLocal() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.state && s.state.version === 5) return s; } catch (e) {} return null; }
+function loadLocal() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.state && s.state.version === 6) return s; } catch (e) {} return null; }
 function save() {
   try {
     if (mode === 'online') { if (net.host) localStorage.setItem(HOST_KEY, JSON.stringify({ code: net.code, seats: net.seats.map(seatLite), state, rev: net.rev })); return; }
@@ -185,7 +185,7 @@ function render() {
   const t = selectedTile();
   $('turn-label').textContent = state.phase === 'end' ? 'PARTITA CONCLUSA' : `TURNO ${state.turn}${state.endTriggered ? ' · ULTIMO GIRO' : ''} · ${MODE_LABEL[mode]}${mode === 'online' ? ' · tavolo ' + net.code : ''}`;
   const you = mode === 'online' && state.current === net.seat;
-  $('current-name').textContent = state.phase === 'end' ? 'Fine dell’estate' : you ? 'Tocca a te' : `Tocca a ${cur.name}`;
+  $('current-name').textContent = state.phase === 'end' ? 'È arrivato l’inverno' : you ? 'Tocca a te' : `Tocca a ${cur.name}`;
   $('stat-sunsets').textContent = Engine.sunsetsLeft(state);
   $('stat-light').textContent = state.decks.light.length;
   $('stat-score').textContent = Engine.score(view).total;
@@ -199,7 +199,7 @@ function render() {
   else if (state.pending) msg = `Baita: prendi un’altra tessera di valore ≤ ${state.pending.max}. L’altimetro resta a ${cur.quota}.`;
   else if (t && target !== null) msg = `${shortName(t)} ${t.value}: clicca di nuovo la tessera sulla plancia per ruotarla, poi conferma.`;
   else if (t) msg = `${shortName(t)} ${t.value}: scegli una casella evidenziata${view.board.every(c => !c) ? ': la prima tessera va dove vuoi, sul suo colore' : ''}.`;
-  else if (!Engine.anyTake(state)) msg = cur.tickets && cur.quota > 1 ? 'Nessuna tessera prendibile: usa una slitta per scendere.' : 'Nessuna tessera prendibile: scarta un’Ombra dalla pila e torna a quota 1.';
+  else if (!Engine.anyTake(state)) msg = cur.tickets && cur.quota > 1 ? 'Nessuna tessera prendibile: usa una slitta per scendere.' : 'Nessuna tessera prendibile: scarta la prima tessera della pila Ombra e torna a quota 1.';
   else msg = `Quota ${cur.quota}: prendi una Luce sopra ${cur.quota} o un’Ombra sotto ${cur.quota}.`;
   $('message').textContent = msg;
 
@@ -224,6 +224,12 @@ function render() {
       return el;
     }));
     if (!state.offers[side].length) $('offer-' + side).innerHTML = `<p class="empty-offer">${side === 'shadow' ? 'Nessuna Ombra rimasta' : 'Mazzo Luce esaurito'}</p>`;
+  }
+
+  if (state.winter) {
+    const w = document.createElement('div'); w.className = 'card winter';
+    w.innerHTML = '<div class="card-head"><span class="value">❄</span><span class="cat">Inverno</span></div><p class="effect">Si completa il giro, poi la partita finisce.</p>';
+    $('offer-shadow').append(w);
   }
 
   /* plancia */
@@ -330,7 +336,7 @@ $('end-close').onclick = () => $('end').close();
 $('end-menu').onclick = () => { $('end').close(); if (mode === 'online') net.leave(); renderMenu(); };
 
 /* ---------- online con codice: collegamento diretto tra i browser (PeerJS), come in Forza Quattro Terre ---------- */
-const PEER_PREFIX = 'solatiobacio-v13-';
+const PEER_PREFIX = 'solatiobacio-v14-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const seatLite = s => ({ kind: s.kind, name: s.name, online: !!s.online });
 

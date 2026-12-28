@@ -1,4 +1,4 @@
-# Solatìo e Bacìo — prototipo v1.3
+# Solatìo e Bacìo — prototipo v1.4
 
 Apri `index.html` (o fai doppio clic su `Apri il gioco.cmd`). Funziona senza connessione e salva la partita su questo computer.
 
@@ -9,19 +9,19 @@ Apri `index.html` (o fai doppio clic su `Apri il gioco.cmd`). Funziona senza con
 - Annulla, salvataggio automatico, punteggio provvisorio sempre visibile.
 
 ## Da dove vengono i dati
-`data.js` è generato da `Solatìo e Bacìo - tessere Luce e Ombra v1.3.xlsx`. Se cambi il foglio, i dati dell'app non si aggiornano da soli.
+`data.js` è generato da `Solatìo e Bacìo - tessere Luce e Ombra v1.4.xlsx`. Se cambi il foglio, i dati dell'app non si aggiornano da soli.
 
 ## Regole implementate
 - Partenza: plancia vuota, tutti a quota 5. La prima tessera va su qualunque casella del suo colore, le altre accanto a una propria tessera o alla Malga.
-- Display: 4 Luce e 3 Ombra. La pila Ombra è il segnatempo: 4 tessere per giocatore, prese a caso dal mazzo da 24, oltre alle 3 in vista.
+- Display: 4 Luce e 3 Ombra. Pila Ombra, dall'alto: 4 tessere per giocatore, la tessera Inverno, il resto del mazzo.
 - Luce sopra la quota, Ombra sotto. Slitte: un passo giù per slitta, massimo 5 slitte.
 - Clicca una casella per provare la tessera, cliccala di nuovo per ruotarla (o tasto R), poi conferma.
-- Fine: quando la pila Ombra finisce si completa il giro. Le Ombre ancora in vista si possono prendere.
+- Fine: quando esce l'Inverno si mette da parte, si pesca la tessera dopo e si completa il giro. Il display Ombra resta sempre a 3.
 - Punteggio: aree chiuse (1/3/6/10/15 per 1-5 caselle), Pascoli (tessere × mucche), Laghi (pesci × aree chiuse), sentieri verso i borghi (1 PV per tessera), obiettivi delle Vette, slitte avanzate.
 - Ombra: Lupi (−1 mucca ciascuno), Frana (perdi N slitte, −2 PV per ognuna non pagata), Falco pescatore (−1 pesce ciascuno, mai sotto zero), Baita in rovina (−2N PV o ripari con N slitte), Nuvole (perdi 1/3/6/10/15 PV per 1/2/3/4/5 nuvole in tutto).
 
 ## Scelte provvisorie dell'app (da decidere al tavolo)
-- Se un giocatore non può prendere nulla e non ha slitte utili, scarta la prima Ombra della pila e torna a quota 1.
+- Se un giocatore non può prendere nulla e non ha slitte utili, scarta la prima tessera della pila Ombra e torna a quota 1.
 
 ## Prove
 `node test.cjs` gioca 800 partite casuali (1–4 giocatori) e verifica che finiscano tutte.
@@ -72,3 +72,8 @@ Dal menu, «Simulazione tra automi»: scegli quanti giocatori e quante partite, 
 - Mazzo Ombra da 16 a 24 tessere.
 - La Palude diventa Falco pescatore, la Nebbia diventa Nuvole. Frana: −2 PV per slitta non pagata (prima −1).
 - Le partite salvate con le versioni precedenti non si possono riprendere.
+
+## Novità v1.4
+- Tessera Inverno: sta nella pila Ombra sotto 4 tessere per giocatore. Quando esce si completa il giro. Sotto c'è il resto del mazzo, quindi le Ombre in vista sono sempre 3.
+- Nuova plancia: la Malga ha 4 uscite su 4 territori diversi, nessuna su un Lago. Nessun Lago sotto un borgo o davanti al suo ingresso.
+- «Scarica il PNP» nel menu: PDF da stampare, creato dall'app con i dati della versione in uso. Funziona anche senza internet (usa jspdf.umd.min.js, licenza MIT).

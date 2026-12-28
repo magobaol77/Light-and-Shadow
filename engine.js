@@ -1,4 +1,4 @@
-/* Solatìo e Bacìo — motore di gioco (regole v1.3). Nessuna dipendenza dal browser. */
+/* Solatìo e Bacìo — motore di gioco (regole v1.4). Nessuna dipendenza dal browser. */
 const Engine = (() => {
   const D = typeof module !== 'undefined' && typeof LIGHT_TILES === 'undefined' ? require('./data.js') : { LIGHT_TILES, SHADOW_TILES, OBJECTIVES, BOARD_LAYOUT, VIEWPOINTS };
   const SIZE = 6, CELLS = SIZE * SIZE;
@@ -22,22 +22,31 @@ const Engine = (() => {
   function create(names, rng = Math.random) {
     const n = names.length;
     const light = shuffle(D.LIGHT_TILES, rng);
-    /* La pila Ombra è il segnatempo: 4 tessere per giocatore + le 3 del display. */
-    const shadowDeck = shuffle(D.SHADOW_TILES, rng).slice(0, SHADOW_PER_PLAYER * n + SHADOW_OFFER);
+    /* 3 Ombre in vista, poi la pila: 4 per giocatore, la tessera Inverno, il resto del mazzo. */
+    const shadowDeck = shuffle(D.SHADOW_TILES, rng);
+    shadowDeck.splice(SHADOW_OFFER + SHADOW_PER_PLAYER * n, 0, { id: 'INVERNO', winter: true });
     const s = {
-      version: 5, phase: 'play', current: 0, endTriggered: false, turn: 1,
+      version: 6, phase: 'play', current: 0, endTriggered: false, winter: false, turn: 1,
       players: names.map(name => ({ name, board: Array(CELLS).fill(null), quota: START_QUOTA, tickets: 0, debt: 0, repaired: {}, villages: 0 })),
       decks: { light, shadow: shadowDeck }, offers: { light: [], shadow: [] }, pending: null, log: []
     };
     s.offers.light = s.decks.light.splice(0, LIGHT_OFFER);
     s.offers.shadow = s.decks.shadow.splice(0, SHADOW_OFFER);
-    s.log.push(`Nuova partita: ${n} ${n === 1 ? 'giocatore' : 'giocatori'}, pila Ombra da ${SHADOW_PER_PLAYER * n} (${SHADOW_PER_PLAYER} per giocatore) più ${SHADOW_OFFER} in vista.`);
+    s.log.push(`Nuova partita: ${n} ${n === 1 ? 'giocatore' : 'giocatori'}, ${SHADOW_PER_PLAYER * n} Ombre nella pila prima dell’Inverno (${SHADOW_PER_PLAYER} per giocatore).`);
     s.log.push(`Tutti partono da quota ${START_QUOTA}. Tocca a ${s.players[0].name}.`);
     return s;
   }
 
   const player = s => s.players[s.current];
-  const sunsetsLeft = s => s.decks.shadow.length;
+  /* Ombre che restano sopra la tessera Inverno. */
+  const sunsetsLeft = s => Math.max(0, s.decks.shadow.findIndex(t => t.winter));
+  /* Pesca dal mazzo; se esce l’Inverno lo mette da parte e pesca la tessera dopo. */
+  function draw(s, side) {
+    const t = s.decks[side].shift();
+    if (!t || !t.winter) return t;
+    s.winter = true;
+    return s.decks[side].shift();
+  }
 
   /* La prima tessera va su qualunque casella del suo colore; le altre accanto a una propria tessera o alla Malga. */
   function validCell(p, tile, i) {
@@ -73,14 +82,14 @@ const Engine = (() => {
     const bonus = s.pending && s.pending.type === 'baita';
     p.board[i] = { tile: t, rot };
     offer.splice(k, 1);
-    const next = s.decks[side].shift(); if (next) offer.splice(k, 0, next);
+    const next = draw(s, side); if (next) offer.splice(k, 0, next);
     if (!bonus) p.quota = t.value;
     const what = `${t.side === 'light' ? 'Luce' : 'Ombra'} ${t.cat} ${t.value}`;
     let msg = bonus ? `${p.name} (Baita) prende ${what}, l’altimetro resta a ${p.quota}` : `${p.name} prende ${what}: quota ${p.quota}`;
     s.pending = null;
     if (t.side === 'light' && t.cat === 'Bosco') { const got = Math.min(MAX_TICKETS - p.tickets, t.n); p.tickets += got; msg += `, +${got} slitte${got < t.n ? ` (${t.n - got} perse: massimo ${MAX_TICKETS})` : ''}`; }
     if (t.side === 'shadow') {
-      msg += ` · pila Ombra: ${sunsetsLeft(s)}`;
+      msg += s.winter ? '' : ` · ${sunsetsLeft(s)} Ombre prima dell’Inverno`;
       if (t.cat === 'Bosco') { const pay = Math.min(p.tickets, t.n); p.tickets -= pay; p.debt += t.n - pay; msg += ` · frana: −${pay} slitte${t.n - pay ? `, ${t.n - pay} non pagate (−${2 * (t.n - pay)} PV)` : ''}`; }
     }
     s.log.push(msg + '.');
@@ -99,8 +108,9 @@ const Engine = (() => {
   function forcedSunset(s) {
     if (s.phase !== 'play' || s.pending || anyTake(s)) return false;
     const p = player(s);
-    s.decks.shadow.shift(); p.quota = 1;
-    s.log.push(`${p.name} non può prendere nulla: scarta la prima Ombra della pila (ne restano ${sunsetsLeft(s)}) e torna a quota 1.`);
+    if (s.decks.shadow.length && s.decks.shadow.shift().winter) s.winter = true;
+    p.quota = 1;
+    s.log.push(`${p.name} non può prendere nulla: scarta la prima tessera della pila Ombra e torna a quota 1.`);
     endTurn(s);
     return true;
   }
@@ -124,7 +134,7 @@ const Engine = (() => {
   }
 
   function endTurn(s) {
-    if (!s.endTriggered && sunsetsLeft(s) === 0) { s.endTriggered = true; s.log.push('La pila Ombra è finita: si completa il giro.'); }
+    if (!s.endTriggered && s.winter) { s.endTriggered = true; s.log.push('❄ È uscito l’Inverno: si completa il giro.'); }
     if (s.endTriggered && s.current === s.players.length - 1) { s.phase = 'end'; s.log.push('Fine dell’estate: partita conclusa.'); return; }
     s.current = (s.current + 1) % s.players.length;
     if (s.current === 0) s.turn++;

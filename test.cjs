@@ -6,10 +6,11 @@ function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 42949
 function playRandom(n, seed) {
   const r = rng(seed), s = E.create(Array.from({ length: n }, (_, i) => 'G' + (i + 1)), r);
   assert(s.players.every(p => p.quota === 5 && p.board.every(c => !c)), 'si parte da quota 5 con la plancia vuota');
-  assert(s.decks.shadow.length === 4 * n && s.offers.shadow.length === 3, 'pila Ombra: 4 per giocatore + 3 in vista');
+  assert(s.decks.shadow.findIndex(t => t.winter) === 4 * n && s.decks.shadow.length === 24 - 3 + 1 && s.offers.shadow.length === 3, 'pila Ombra: 4 per giocatore, Inverno, resto del mazzo');
   let guard = 0;
   while (s.phase === 'play' && guard++ < 2000) {
-    assert(s.endTriggered || s.offers.shadow.length === 3, 'display Ombra non pieno (' + n + ' giocatori)');
+    assert(s.offers.shadow.every(t => !t.winter), 'Inverno nel display');
+    assert(s.offers.shadow.length === 3, 'display Ombra non pieno (' + n + ' giocatori)');
     const opts = [...s.offers.light.map(t => ['light', t]), ...s.offers.shadow.map(t => ['shadow', t])].filter(([, t]) => E.canTake(s, t));
     if (!opts.length) {
       if (s.pending) { E.skipBonus(s); continue; }
@@ -19,7 +20,7 @@ function playRandom(n, seed) {
     const [side, t] = opts[Math.floor(r() * opts.length)], cells = E.validCells(E.player(s), t);
     assert(E.take(s, side, t.id, cells[Math.floor(r() * cells.length)], Math.floor(r() * 4)), 'presa rifiutata');
   }
-  assert(s.decks.shadow.length === 0, 'fine partita con la pila non finita');
+  assert(s.winter, 'fine partita senza Inverno');
   assert(s.phase === 'end', `partita non finita (${n} giocatori, seme ${seed})`);
   return s;
 }
@@ -62,6 +63,11 @@ p.board[6] = { tile: E.data.SHADOW_TILES.find(t => t.cat === 'Pascolo' && t.n ==
 { const D = E.data;
   assert([...D.LIGHT_TILES, ...D.SHADOW_TILES].every(t => (t.cat === 'Lago') === (t.path === 'Nessuno')), 'solo laghi e paludi sono senza sentieri');
   assert(D.VIEWPOINTS.every(v => D.BOARD_LAYOUT[v.r][v.c][0] !== 'L'), 'nessun borgo su un lago');
+  { const L = (r, c) => D.BOARD_LAYOUT[r][c][0] === 'L', m = [E.row(E.MALGA), E.col(E.MALGA)], step = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+    assert(new Set(step.map(([a, b]) => D.BOARD_LAYOUT[m[0] + a][m[1] + b][0])).size === 4 && step.every(([a, b]) => !L(m[0] + a, m[1] + b)), 'Malga: 4 uscite su 4 territori, nessun lago');
+    assert(D.VIEWPOINTS.every(v => !L(v.r - step[v.side][0], v.c - step[v.side][1])), 'nessun lago davanti a un borgo');
+    const d = { [m]: 0 }, q = [m]; while (q.length) { const [r, c] = q.shift(); for (const [a, b] of step) { const n = [r + a, c + b]; if (D.BOARD_LAYOUT[n[0]]?.[n[1]] && !L(...n) && !(n in d)) { d[n] = d[[r, c]] + 1; q.push(n); } } }
+    assert(D.VIEWPOINTS.every(v => d[[v.r, v.c]] === Math.abs(v.r - m[0]) + Math.abs(v.c - m[1])), 'borghi raggiungibili senza deviazioni'); }
   const t = E.create(['D'], rng(9)), q = t.players[0], l2 = D.LIGHT_TILES.find(x => x.cat === 'Lago' && x.n === 2), l1 = D.LIGHT_TILES.find(x => x.cat === 'Lago' && x.n === 1);
   q.board[E.AREAS['L1'][0]] = { tile: l2, rot: 0 }; q.board[E.AREAS['L1'][1]] = { tile: l1, rot: 0 };
   q.board[E.AREAS['G2'][0]] = { tile: D.LIGHT_TILES.find(x => x.cat === 'Vetta'), rot: 0 };
