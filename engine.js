@@ -24,7 +24,7 @@ const Engine = (() => {
     const light = shuffle(D.LIGHT_TILES, rng);
     const shadowDeck = shuffle(D.SHADOW_TILES, rng);
     const s = {
-      version: 3, phase: 'setup', current: 0, endTriggered: false, turn: 1, sunsets: SUNSETS_PER_PLAYER * n,
+      version: 4, phase: 'setup', current: 0, endTriggered: false, turn: 1, sunsets: SUNSETS_PER_PLAYER * n,
       players: names.map(name => ({ name, board: Array(CELLS).fill(null), quota: null, tickets: 0, debt: 0, repaired: {}, start: null, villages: 0 })),
       decks: { light, shadow: shadowDeck }, offers: { light: [], shadow: [] }, pending: null, log: []
     };
@@ -164,12 +164,12 @@ const Engine = (() => {
     const nets = {};
     for (const i of nodes) { const r = find(i); (nets[r] = nets[r] || { cells: [], points: new Set() }).cells.push(i); }
     for (const v of D.VIEWPOINTS) { const i = idx(v.r, v.c); if (parent[i] !== undefined && sideSet(i).includes(v.side)) nets[find(i)].points.add(v.id); }
-    return Object.values(nets).map(n => ({ tiles: n.cells.filter(c => c !== MALGA).length, points: [...n.points], hasMalga: n.cells.includes(MALGA) }));
+    return Object.values(nets).map(n => ({ tiles: n.cells.filter(c => c !== MALGA).length, cells: n.cells.filter(c => c !== MALGA), points: [...n.points], hasMalga: n.cells.includes(MALGA) }));
   }
 
   function connected(board) {
-    const net = paths(board).find(n => n.hasMalga) || { tiles: 0, points: [] };
-    return { tiles: net.points.length ? net.tiles : 0, villages: net.points, raw: net.tiles };
+    const net = paths(board).find(n => n.hasMalga) || { tiles: 0, cells: [], points: [] };
+    return { tiles: net.points.length ? net.tiles : 0, cells: net.points.length ? net.cells : [], villages: net.points, raw: net.tiles };
   }
 
   function score(p) {
@@ -204,11 +204,44 @@ const Engine = (() => {
     }, 0);
     const ruinPts = -placed.filter(x => x.t.side === 'shadow' && x.t.cat === 'Baita' && !p.repaired[x.i]).reduce((n, x) => n + 2 * x.t.n, 0);
     const closePts = complete.reduce((n, a) => n + a.cells.length * (a.cells.length + 1) / 2, 0);
-    rows.push(['Pascoli (tessere × mucche)', pascPts], ['Aree chiuse (1/3/6/10/15)', closePts], ['Laghi (aree complete: ' + complete.length + ')', lakePts], ['Sentieri verso i borghi (' + viewpoints + ' collegati)', pathPts],
+    rows.push(['Pascoli (tessere × mucche)', pascPts], ['Aree chiuse (1/3/6/10/15)', closePts], ['Laghi (pesci × ' + complete.length + ' aree chiuse)', lakePts], ['Sentieri verso i borghi (' + viewpoints + ' collegati)', pathPts],
       ['Dalla vetta (obiettivi)', objPts], ['Slitte', p.tickets], ['Nebbia', lamPts], ['Paludi', swampPts], ['Baite in rovina', ruinPts], ['Debito da frana', -p.debt]);
     return { total: rows.reduce((n, r) => n + r[1], 0), rows, pasc, complete: complete.length, counts };
   }
 
-  return { SIZE, CELLS, MALGA, AREAS, CAT_OF, MAX_TICKETS, SUNSETS_PER_PLAYER, connected, create, validCell, validCells, reachable, canTake, anyTake, placeStart, spendTicket, take, skipBonus, forcedSunset, repair, score, sides, tileSides, areaOf, typeOf, row, col, sunsetsLeft, player, data: D };
+
+  /* Punti fatti da ogni tessera a fine partita (per la simulazione): le voci di gruppo sono divise tra le tessere. */
+  function report(p) {
+    const b = p.board, sc = score(p), out = {};
+    const has = i => !!b[i];
+    const areas = Object.values(AREAS).map(cells => ({ cells, filled: cells.filter(has).length }));
+    const completeN = sc.complete;
+    const incomplete = new Set(Object.entries(AREAS).filter(([, c]) => c.some(i => !b[i])).map(([id]) => id));
+    const linked = new Set(connected(b).cells);
+    for (let i = 0; i < CELLS; i++) if (b[i]) out[i] = { tile: b[i].tile, pascolo: 0, chiusura: 0, lago: 0, vetta: 0, sentiero: linked.has(i) ? 1 : 0, malus: 0 };
+    for (const a of areas) if (a.filled === a.cells.length) for (const i of a.cells) out[i].chiusura = (a.cells.length + 1) / 2;
+    for (const g of groups(b, t => t.cat === 'Pascolo')) {
+      const light = g.reduce((n, i) => n + (b[i].tile.side === 'light' ? b[i].tile.cows || 0 : 0), 0);
+      const wolves = g.reduce((n, i) => n + (b[i].tile.side === 'shadow' ? b[i].tile.n || 0 : 0), 0);
+      const eff = Math.max(0, light - wolves);
+      for (const i of g) {
+        const t = b[i].tile;
+        /* metà per l'allargamento dell'area, metà per le mucche portate: la somma fa tessere × mucche */
+        out[i].pascolo = t.side === 'light' ? (eff + (light ? (t.cows || 0) * eff / light : 0) * g.length) / 2 : eff / 2;
+        if (t.side === 'shadow') out[i].malus -= g.length * (Math.max(0, light - (wolves - t.n)) - eff);
+      }
+    }
+    for (const i in out) {
+      const t = out[i].tile, k = Number(i);
+      if (t.side === 'light' && t.cat === 'Lago') out[i].lago = t.n * completeN;
+      if (t.side === 'light' && t.cat === 'Vetta') out[i].vetta = t.x * sc.counts[t.obj];
+      if (t.side === 'shadow' && t.cat === 'Vetta') out[i].malus -= t.x * sc.counts[t.obj];
+      if (t.side === 'shadow' && t.cat === 'Lago') out[i].malus -= t.n * new Set([k, ...neighbours(k)].filter(c => c !== MALGA).map(areaOf).filter(id => incomplete.has(id))).size;
+      if (t.side === 'shadow' && t.cat === 'Baita') out[i].malus -= p.repaired[k] ? 0 : 2 * t.n;
+    }
+    return out;
+  }
+
+  return { SIZE, report, CELLS, MALGA, AREAS, CAT_OF, MAX_TICKETS, SUNSETS_PER_PLAYER, connected, create, validCell, validCells, reachable, canTake, anyTake, placeStart, spendTicket, take, skipBonus, forcedSunset, repair, score, sides, tileSides, areaOf, typeOf, row, col, sunsetsLeft, player, data: D };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

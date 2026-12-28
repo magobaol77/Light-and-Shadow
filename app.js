@@ -1,8 +1,8 @@
-/* Solatìo e Bacìo — interfaccia del prototipo v1.0: solitario, contro automi, stesso schermo, online con codice. */
+/* Solatìo e Bacìo — interfaccia del prototipo v1.2: solitario, contro automi, stesso schermo, online con codice. */
 const $ = id => document.getElementById(id);
-const KEY = 'solatio-bacio-app-v10';
-const HOST_KEY = 'solatio-bacio-host-v10';
-const GUEST_KEY = 'solatio-bacio-guest-v10';
+const KEY = 'solatio-bacio-app-v11';
+const HOST_KEY = 'solatio-bacio-host-v11';
+const GUEST_KEY = 'solatio-bacio-guest-v11';
 const COLORS = { Pascolo: 'pascolo', Bosco: 'bosco', Lago: 'lago', Baita: 'baita', Vetta: 'vetta', Malga: 'malga' };
 const BOT_NAMES = ['Automa Stambecco', 'Automa Marmotta', 'Automa Aquila'];
 const MODE_LABEL = { solo: 'Solitario', bots: 'Contro automi', local: 'Stesso schermo', online: 'Online' };
@@ -12,7 +12,7 @@ let mode = 'solo', setupMode = 'solo', botTimer = null;
 let setupNames = ['Giocatore 1', 'Giocatore 2', 'Giocatore 3', 'Giocatore 4'];
 
 /* ---------- salvataggi ---------- */
-function loadLocal() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.state && s.state.version === 3) return s; } catch (e) {} return null; }
+function loadLocal() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.state && s.state.version === 4) return s; } catch (e) {} return null; }
 function save() {
   try {
     if (mode === 'online') { if (net.host) localStorage.setItem(HOST_KEY, JSON.stringify({ code: net.code, seats: net.seats.map(seatLite), state, rev: net.rev })); return; }
@@ -21,7 +21,7 @@ function save() {
 }
 
 function show(view) {
-  for (const v of ['menu', 'setup', 'online', 'lobby', 'catalog', 'game']) $(v + '-view').hidden = v !== view;
+  for (const v of ['menu', 'setup', 'online', 'lobby', 'sim', 'catalog', 'game']) $(v + '-view').hidden = v !== view;
   $('nav-menu').hidden = view === 'menu';
   $('nav-undo').hidden = !(view === 'game' && mode !== 'online');
   window.scrollTo(0, 0);
@@ -35,7 +35,7 @@ function effectText(t) {
   if (t.side === 'light') {
     if (t.cat === 'Pascolo') return t.cows ? `${'🐄'.repeat(t.cows)} ${t.cows} mucc${t.cows === 1 ? 'a' : 'he'}` : 'Pascolo senza mucche';
     if (t.cat === 'Bosco') return `+${t.n} slitt${t.n === 1 ? 'a' : 'e'}`;
-    if (t.cat === 'Lago') return `${t.n} PV per ogni area completa`;
+    if (t.cat === 'Lago') return t.n ? `${'🐟'.repeat(t.n)} ${t.n} pesc${t.n === 1 ? 'e' : 'i'} × aree chiuse` : 'Lago senza pesci';
     if (t.cat === 'Baita') return `Prendi un’altra tessera ≤ ${t.n}`;
     if (t.cat === 'Vetta') return 'Dalla vetta vedi: ' + t.text;
   } else {
@@ -333,7 +333,7 @@ $('end-close').onclick = () => $('end').close();
 $('end-menu').onclick = () => { $('end').close(); if (mode === 'online') net.leave(); renderMenu(); };
 
 /* ---------- online con codice: collegamento diretto tra i browser (PeerJS), come in Forza Quattro Terre ---------- */
-const PEER_PREFIX = 'solatiobacio-v10-';
+const PEER_PREFIX = 'solatiobacio-v11-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const seatLite = s => ({ kind: s.kind, name: s.name, online: !!s.online });
 

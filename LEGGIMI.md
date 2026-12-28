@@ -1,15 +1,15 @@
-# Solatìo e Bacìo — prototipo v1.0
+# Solatìo e Bacìo — prototipo v1.2
 
 Apri `index.html` (o fai doppio clic su `Apri il gioco.cmd`). Funziona senza connessione e salva la partita su questo computer.
 
 ## Cosa c'è
 - Solitario e 2–4 giocatori a turni sullo stesso schermo.
-- Catalogo dei mazzi Luce (56) e Ombra (16).
+- Catalogo dei mazzi Luce (54) e Ombra (16).
 - Plancia 6×6 uguale per tutti, con Malga al centro e 4 punti panoramici.
 - Annulla, salvataggio automatico, punteggio provvisorio sempre visibile.
 
 ## Da dove vengono i dati
-`data.js` è generato da `Solatìo e Bacìo - tessere Luce e Ombra v1.0.xlsx`. Se cambi il foglio, i dati dell'app non si aggiornano da soli.
+`data.js` è generato da `Solatìo e Bacìo - tessere Luce e Ombra v1.2.xlsx`. Se cambi il foglio, i dati dell'app non si aggiornano da soli.
 
 ## Regole implementate
 - Partenza: ogni giocatore riceve una tessera Luce casuale, la piazza su una casella del suo colore (ovunque) e parte dalla sua quota. Una Baita di partenza non dà la tessera extra; un Bosco dà i suoi slitte.
@@ -17,7 +17,7 @@ Apri `index.html` (o fai doppio clic su `Apri il gioco.cmd`). Funziona senza con
 - Luce sopra la quota, Ombra sotto. Slitte: un passo giù per slitta, massimo 5 slitte.
 - Piazzamento su casella del proprio colore, adiacente a una propria tessera o alla Malga. Clicca una casella per provare la tessera, cliccala di nuovo per ruotarla (o tasto R), poi conferma.
 - Fine: quando i tramonti arrivano a zero si completa il giro.
-- Punteggio: aree chiuse (1/3/6/10/15 per aree da 1-5 caselle), Pascoli (tessere × mucche, i lupi tolgono mucche), Laghi (N PV per area completa), sentieri continui tra due punti panoramici (1 PV per tessera), obiettivi del Borgo, slitte avanzate, Lamentele, Paludi, Baite in rovina (−2N se non riparate), debito da frana.
+- Punteggio: aree chiuse (1/3/6/10/15 per aree da 1-5 caselle), Pascoli (tessere × mucche, i lupi tolgono mucche), Laghi (pesci × aree chiuse), sentieri continui tra due punti panoramici (1 PV per tessera), obiettivi del Borgo, slitte avanzate, Lamentele, Paludi, Baite in rovina (−2N se non riparate), debito da frana.
 
 ## Scelte provvisorie dell'app (da decidere al tavolo)
 - Se un giocatore non può prendere nulla e non ha slitte utili, consuma comunque un tramonto e torna a quota 1.
@@ -52,3 +52,18 @@ Apri `index.html` (o fai doppio clic su `Apri il gioco.cmd`). Funziona senza con
 - Nuovo menu: Solitario, Contro automi (1-3), Stesso schermo (2-4), Online con codice.
 - Automi (bot.js): valutano ogni mossa possibile per i punti che porta, spingono un po' la rete di sentieri, scendono all'Ombra solo quando conviene.
 - Online con codice, come in Forza Quattro Terre: collegamento diretto tra i browser con PeerJS, serve internet. Chi ospita apre il tavolo (2-4 posti, ognuno giocatore collegato o automa), ottiene un codice di 4 lettere e lo manda agli altri, che lo scrivono in «Online con codice». Chi ospita tiene la partita e gioca gli automi: deve tenere aperta la pagina. Se si scollega, dal menu «Riapri il tavolo» riapre lo stesso codice; chi entra di nuovo con lo stesso nome riprende il suo posto.
+
+## Simulazione tra automi (v1.0)
+Dal menu, «Simulazione tra automi»: scegli quanti giocatori e quante partite, e gli automi giocano tra loro. Risultati: PV medi per voce, PV fatti davvero da ogni tessera (per categoria e valore, contro il target del foglio Excel), andamento della partita e vittorie per posto. Due CSV da aprire in Excel: una riga per ogni tessera presa, una per ogni giocatore.
+
+## Novità v1.1
+- Lago: ogni tessera ha 0-2 pesci. A fine partita: pesci totali × aree chiuse della plancia. Bilanciato su 4 aree chiuse.
+- Laghi e Paludi non hanno sentieri. Tutte le altre tessere hanno 2, 3 o 4 segmenti.
+- I Laghi stanno sui valori 2-6 (prima 2-9); sui valori 7-9 al loro posto ci sono Pascoli e Vette. I totali per categoria non cambiano.
+- Il Borgo Est-sud passa dalla riga 5 alla riga 6: prima stava su una casella Lago.
+- Le partite salvate con la v1.0 non si possono riprendere.
+
+## Novità v1.2
+- Il mazzo Luce passa da 56 a 54 tessere: via i due Laghi da 2 (uno era senza pesci). Il Lago da 4 passa al valore 3.
+- Le tessere non sono più 7 per ogni valore: 5 da 2, 8 da 3, 6 da 4, 7 per ogni valore da 5 a 9.
+- Laghi: 1 pesce sul valore 3, 2 pesci sui valori 5 e 6.

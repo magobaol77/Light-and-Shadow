@@ -115,3 +115,21 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
 .lobby-seats{font-size:18px;line-height:2;padding-left:24px}
 #lobby-view button{margin:12px 8px 0 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;max-width:90vw}
+.sim-controls{display:flex;flex-wrap:wrap;gap:0 20px;align-items:flex-end;margin:8px 0 12px}
+.sim-controls .field{margin:8px 0}
+.sim-controls button{margin-bottom:8px}
+.sim-progress{margin:8px 0 18px}
+.sim-track{height:10px;border-radius:6px;background:var(--sand);overflow:hidden;max-width:520px}
+#sim-bar{height:100%;width:0;background:var(--amber);transition:width .1s}
+.sim-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+#sim-results .panel{margin-bottom:18px}
+.sim-table{border-collapse:collapse;margin:10px 0 14px;font-size:15px;background:#FBF8F1}
+.sim-table th,.sim-table td{padding:5px 10px;text-align:right;border-bottom:1px solid #E1D8C4;white-space:nowrap}
+.sim-table th:first-child,.sim-table td:first-child{text-align:left}
+.sim-table th{background:var(--ink);color:var(--cream);font-weight:600}
+.sim-table tr.total td{font-weight:700;border-top:2px solid var(--ink)}
+.sim-table td.bad{color:#9B2C1A;font-weight:700}
+.sim-table td.soft{color:var(--soft)}
+.scroll-x{overflow-x:auto}
+.field.inline{flex-direction:row;align-items:center;gap:10px;margin:6px 0}
+.cat-pascolo{box-shadow:inset 5px 0 0 var(--pascolo)}.cat-bosco{box-shadow:inset 5px 0 0 var(--bosco)}.cat-lago{box-shadow:inset 5px 0 0 var(--lago)}.cat-baita{box-shadow:inset 5px 0 0 var(--baita)}.cat-vetta{box-shadow:inset 5px 0 0 var(--vetta)}

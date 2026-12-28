@@ -57,4 +57,11 @@ p.board[6] = { tile: E.data.SHADOW_TILES.find(t => t.cat === 'Pascolo' && t.n ==
   q.board[1] = { tile: byPath('Curva'), rot: 1 };    /* girata: non arriva più al borgo */
   assert(E.connected(q.board).villages.length === 0 && E.connected(q.board).tiles === 0, 'senza borgo la rete non vale');
 }
+{ const D = E.data;
+  assert([...D.LIGHT_TILES, ...D.SHADOW_TILES].every(t => (t.cat === 'Lago') === (t.path === 'Nessuno')), 'solo laghi e paludi sono senza sentieri');
+  assert(D.VIEWPOINTS.every(v => D.BOARD_LAYOUT[v.r][v.c][0] !== 'L'), 'nessun borgo su un lago');
+  const t = E.create(['D'], rng(9)), q = t.players[0], l2 = D.LIGHT_TILES.find(x => x.cat === 'Lago' && x.n === 2), l1 = D.LIGHT_TILES.find(x => x.cat === 'Lago' && x.n === 1);
+  q.board[E.AREAS['L1'][0]] = { tile: l2, rot: 0 }; q.board[E.AREAS['L1'][1]] = { tile: l1, rot: 0 };
+  q.board[E.AREAS['G2'][0]] = { tile: D.LIGHT_TILES.find(x => x.cat === 'Vetta'), rot: 0 };
+  assert(E.score(q).rows.find(r => r[0].startsWith('Laghi'))[1] === 6, 'Laghi: 3 pesci × 2 aree chiuse'); }
 console.log('Tutte le prove superate.');
