@@ -1,4 +1,4 @@
-/* Solatìo e Bacìo — interfaccia del prototipo v1.4: solitario, contro automi, stesso schermo, online con codice. */
+/* Solatìo e Bacìo — interfaccia del prototipo v1.5: solitario, contro automi, stesso schermo, online con codice. */
 const $ = id => document.getElementById(id);
 const KEY = 'solatio-bacio-app-v14';
 const HOST_KEY = 'solatio-bacio-host-v14';
@@ -198,7 +198,7 @@ function render() {
   else if (!canIAct()) msg = `In attesa della mossa di ${cur.name}.`;
   else if (state.pending) msg = `Baita: prendi un’altra tessera di valore ≤ ${state.pending.max}. L’altimetro resta a ${cur.quota}.`;
   else if (t && target !== null) msg = `${shortName(t)} ${t.value}: clicca di nuovo la tessera sulla plancia per ruotarla, poi conferma.`;
-  else if (t) msg = `${shortName(t)} ${t.value}: scegli una casella evidenziata${view.board.every(c => !c) ? ': la prima tessera va dove vuoi, sul suo colore' : ''}.`;
+  else if (t) msg = `${shortName(t)} ${t.value}: scegli una casella evidenziata.`;
   else if (!Engine.anyTake(state)) msg = cur.tickets && cur.quota > 1 ? 'Nessuna tessera prendibile: usa una slitta per scendere.' : 'Nessuna tessera prendibile: scarta la prima tessera della pila Ombra e torna a quota 1.';
   else msg = `Quota ${cur.quota}: prendi una Luce sopra ${cur.quota} o un’Ombra sotto ${cur.quota}.`;
   $('message').textContent = msg;
@@ -284,7 +284,7 @@ function render() {
   const own = mode === 'online' ? viewing === net.seat : viewing === state.current;
   $('board-title').textContent = `La valle di ${view.name}${own ? '' : ' (solo visione)'}`;
   $('board-count').textContent = `${view.board.filter(Boolean).length} tessere`;
-  $('board-hint').textContent = mine ? 'Ogni tessera va su una casella del suo colore, adiacente a una tua tessera o alla Malga (la prima ovunque). La Baita in rovina si ripara cliccandola. Collega i borghi sui bordi alla Malga con i sentieri.' : 'Stai guardando una plancia: puoi muovere solo nel tuo turno.';
+  $('board-hint').textContent = mine ? 'Ogni tessera va su una casella libera del suo colore, dove vuoi. La Baita in rovina si ripara cliccandola. Collega i borghi sui bordi alla Malga con i sentieri.' : 'Stai guardando una plancia: puoi muovere solo nel tuo turno.';
 
   /* altimetro */
   const q = view.quota || 1, pos = k => { const a = (225 - (k - 1) * 33.75) * Math.PI / 180; return [120 + 88 * Math.cos(a), 120 - 88 * Math.sin(a)]; };
@@ -336,7 +336,7 @@ $('end-close').onclick = () => $('end').close();
 $('end-menu').onclick = () => { $('end').close(); if (mode === 'online') net.leave(); renderMenu(); };
 
 /* ---------- online con codice: collegamento diretto tra i browser (PeerJS), come in Forza Quattro Terre ---------- */
-const PEER_PREFIX = 'solatiobacio-v14-';
+const PEER_PREFIX = 'solatiobacio-v15-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const seatLite = s => ({ kind: s.kind, name: s.name, online: !!s.online });
 

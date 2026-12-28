@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Solatìo e Bacìo</title>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <header>
-  <div><small>UN GIOCO DI DAVID SPADA E SIMONE LUCIANI · PROTOTIPO v1.4</small><h1>Solatìo e Bacìo</h1></div>
+  <div><small>UN GIOCO DI DAVID SPADA E SIMONE LUCIANI · PROTOTIPO v1.5</small><h1>Solatìo e Bacìo</h1></div>
   <nav>
     <button id="nav-menu" hidden>Menu</button>
     <button id="nav-rules">Come si gioca</button>
@@ -17,7 +17,7 @@
 </header>
 
 <main id="menu-view">
-  <section class="intro"><small>UNA VALLE TRA SOLE E OMBRA</small><h2>Sali al sole, scendi all’ombra.</h2><p>Prototipo con le regole v1.4: mazzo Luce da 54, mazzo Ombra da 24, l’Inverno arriva dopo 4 Ombre per giocatore, plancia 6×6 con 8 borghi.</p></section>
+  <section class="intro"><small>UNA VALLE TRA SOLE E OMBRA</small><h2>Sali al sole, scendi all’ombra.</h2><p>Prototipo con le regole v1.5: mazzo Luce da 54, mazzo Ombra da 24, l’Inverno arriva dopo 4 Ombre per giocatore, plancia 6×6 con 8 borghi.</p></section>
   <div class="menu-grid">
     <button class="menu-card" id="menu-resume" hidden><span class="sym">↻</span><h2>Riprendi</h2><p id="resume-text">Partita salvata su questo dispositivo.</p><span>Continua →</span></button>
     <button class="menu-card" id="menu-host-resume" hidden><span class="sym">⌂</span><h2>Riapri il tavolo</h2><p id="host-resume-text"></p><span>Riapri →</span></button>
@@ -151,7 +151,7 @@
 <dialog id="rules">
   <h2>Come si gioca</h2>
   <p><strong>Preparazione.</strong> Ogni giocatore ha la stessa plancia 6×6 con la Malga al centro. Si mescolano il mazzo Luce (54) e il mazzo Ombra (24). Display: 4 Luce e 3 Ombra, sempre riforniti. Prepara la pila Ombra: dopo le 3 in vista, conta 4 tessere per giocatore, mettici sotto la tessera Inverno e sotto ancora tutto il resto del mazzo. Tutti mettono l’altimetro a quota 5.</p>
-  <p><strong>Turno.</strong> Prendi una tessera: Luce solo con valore più alto della tua quota, Ombra solo con valore più basso. La lancetta va sul valore della tessera. Piazzala su una casella del suo colore, adiacente a una tua tessera o alla Malga (la prima tessera va su qualunque casella del suo colore)<span class="app-only">; clicca una casella per provarla, clicca di nuovo per ruotarla, poi conferma</span>. Prima di prendere puoi usare le slitte: ognuna ti fa scendere di 1 quota.</p>
+  <p><strong>Turno.</strong> Prendi una tessera: Luce solo con valore più alto della tua quota, Ombra solo con valore più basso. La lancetta va sul valore della tessera. Piazzala su una casella libera del suo colore, dove vuoi<span class="app-only">; clicca una casella per provarla, clicca di nuovo per ruotarla, poi conferma</span>. Prima di prendere puoi usare le slitte: ognuna ti fa scendere di 1 quota.</p>
   <p><strong>Luce.</strong> Pascolo: ogni area connessa vale tessere × mucche. Bosco: prendi N slitte (massimo 5). Lago: a fine partita moltiplica tutti i tuoi pesci per le aree chiuse della plancia (di qualunque tipo). Baita: prendi subito un’altra tessera di valore ≤ N, l’altimetro resta fermo. Colle, Cima o Vetta (secondo l’altitudine): «dalla vetta vedi…», obiettivo di fine partita.</p>
   <p><strong>Ombra.</strong> Ogni Ombra presa si rimpiazza dalla pila. Lupi: ognuno toglie una mucca dalla sua area. Frana: perdi N slitte, −2 PV per ognuna che non puoi pagare. Falco pescatore: ogni falco ti toglie un pesce, mai sotto zero. Baita in rovina: −2N PV, oppure ripara spendendo N slitte<span class="app-only"> (clicca la tessera sulla plancia)</span>. Nuvole: a fine partita sommi tutte le tue nuvole e perdi 1/3/6/10/15 PV per 1/2/3/4/5 nuvole (la sesta costa altri 6, e così via).</p>
   <p><strong>Aree chiuse.</strong> Ogni area della plancia riempita del tutto vale punti in base alle sue caselle: 1 casella 1 PV, 2 → 3, 3 → 6, 4 → 10, 5 → 15.</p>
@@ -170,11 +170,11 @@
 </dialog>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="data.js?v=15"></script>
-<script src="engine.js?v=15"></script>
-<script src="bot.js?v=15"></script>
-<script src="app.js?v=15"></script>
-<script src="sim.js?v=15"></script>
-<script src="pnp.js?v=15"></script>
+<script src="data.js?v=16"></script>
+<script src="engine.js?v=16"></script>
+<script src="bot.js?v=16"></script>
+<script src="app.js?v=16"></script>
+<script src="sim.js?v=16"></script>
+<script src="pnp.js?v=16"></script>
 </body>
 </html>

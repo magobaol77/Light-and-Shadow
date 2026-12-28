@@ -74,7 +74,8 @@ p.board[6] = { tile: E.data.SHADOW_TILES.find(t => t.cat === 'Pascolo' && t.n ==
   assert(E.score(q).rows.find(r => r[0].startsWith('Laghi'))[1] === 6, 'Laghi: 3 pesci × 2 aree chiuse'); }
 { const D = E.data, s = E.create(['F'], rng(5)), q = s.players[0], find = (side, cat, n) => (side === 'light' ? D.LIGHT_TILES : D.SHADOW_TILES).find(x => x.cat === cat && (n === undefined || x.n === n));
   const L = [...E.AREAS['L1'], ...E.AREAS['L2']], G = ['G1', 'G4'].flatMap(a => E.AREAS[a]), val = n => E.score(q).rows.find(r => r[0].startsWith(n))[1];
-  for (const c of ['Bosco', 'Baita', 'Lago', 'Vetta', 'Pascolo']) assert(E.validCells(q, find('light', c)).length === Object.entries(E.AREAS).filter(([k]) => E.CAT_OF[k[0]] === c).flatMap(x => x[1]).length, 'prima tessera libera: ' + c);
+  for (const c of ['Bosco', 'Baita', 'Lago', 'Vetta', 'Pascolo']) assert(E.validCells(q, find('light', c)).length === Object.entries(E.AREAS).filter(([k]) => E.CAT_OF[k[0]] === c).flatMap(x => x[1]).length, 'piazzamento libero: ' + c);
+  { const p = JSON.parse(JSON.stringify(q)); p.board[E.AREAS['P3'][0]] = { tile: find('light', 'Pascolo'), rot: 0 }; assert(E.validCells(p, find('light', 'Pascolo')).length === 11, 'nessuna adiacenza: restano 11 Pascoli liberi'); }
   q.board[L[0]] = { tile: find('light', 'Lago', 2), rot: 0 }; q.board[L[1]] = { tile: find('shadow', 'Lago', 1), rot: 0 };
   assert(val('Laghi') === 1, 'un falco toglie un pesce'); q.board[L[2]] = { tile: find('shadow', 'Lago', 3), rot: 0 }; assert(val('Laghi') === 0, 'pesci mai sotto zero');
   q.board[G[0]] = { tile: find('shadow', 'Vetta', 3), rot: 0 }; assert(val('Nuvole') === -6, '3 nuvole = -6'); q.board[G[1]] = { tile: find('shadow', 'Vetta', 2), rot: 0 }; assert(val('Nuvole') === -15, '5 nuvole = -15');

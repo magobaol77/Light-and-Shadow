@@ -1,4 +1,4 @@
-/* Solatìo e Bacìo — motore di gioco (regole v1.4). Nessuna dipendenza dal browser. */
+/* Solatìo e Bacìo — motore di gioco (regole v1.5). Nessuna dipendenza dal browser. */
 const Engine = (() => {
   const D = typeof module !== 'undefined' && typeof LIGHT_TILES === 'undefined' ? require('./data.js') : { LIGHT_TILES, SHADOW_TILES, OBJECTIVES, BOARD_LAYOUT, VIEWPOINTS };
   const SIZE = 6, CELLS = SIZE * SIZE;
@@ -48,12 +48,11 @@ const Engine = (() => {
     return s.decks[side].shift();
   }
 
-  /* La prima tessera va su qualunque casella del suo colore; le altre accanto a una propria tessera o alla Malga. */
+  /* Una tessera va su qualunque casella libera del suo colore. */
   function validCell(p, tile, i) {
     if (i < 0 || i >= CELLS || p.board[i] || typeOf(i) === 'S') return false;
     if (typeOf(i) !== LETTER[tile.cat]) return false;
-    if (p.board.every(c => !c)) return true;
-    return neighbours(i).some(n => n === MALGA || p.board[n]);
+    return true;
   }
   function validCells(p, tile) { const out = []; for (let i = 0; i < CELLS; i++) if (validCell(p, tile, i)) out.push(i); return out; }
 

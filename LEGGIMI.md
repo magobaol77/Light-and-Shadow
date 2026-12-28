@@ -1,4 +1,4 @@
-# Solatìo e Bacìo — prototipo v1.4
+# Solatìo e Bacìo — prototipo v1.5
 
 Apri `index.html` (o fai doppio clic su `Apri il gioco.cmd`). Funziona senza connessione e salva la partita su questo computer.
 
@@ -9,10 +9,10 @@ Apri `index.html` (o fai doppio clic su `Apri il gioco.cmd`). Funziona senza con
 - Annulla, salvataggio automatico, punteggio provvisorio sempre visibile.
 
 ## Da dove vengono i dati
-`data.js` è generato da `Solatìo e Bacìo - tessere Luce e Ombra v1.4.xlsx`. Se cambi il foglio, i dati dell'app non si aggiornano da soli.
+`data.js` è generato da `Solatìo e Bacìo - tessere Luce e Ombra v1.5.xlsx`. Se cambi il foglio, i dati dell'app non si aggiornano da soli.
 
 ## Regole implementate
-- Partenza: plancia vuota, tutti a quota 5. La prima tessera va su qualunque casella del suo colore, le altre accanto a una propria tessera o alla Malga.
+- Partenza: plancia vuota, tutti a quota 5. Ogni tessera va su una casella libera del suo colore, dove si vuole.
 - Display: 4 Luce e 3 Ombra. Pila Ombra, dall'alto: 4 tessere per giocatore, la tessera Inverno, il resto del mazzo.
 - Luce sopra la quota, Ombra sotto. Slitte: un passo giù per slitta, massimo 5 slitte.
 - Clicca una casella per provare la tessera, cliccala di nuovo per ruotarla (o tasto R), poi conferma.
@@ -77,3 +77,6 @@ Dal menu, «Simulazione tra automi»: scegli quanti giocatori e quante partite, 
 - Tessera Inverno: sta nella pila Ombra sotto 4 tessere per giocatore. Quando esce si completa il giro. Sotto c'è il resto del mazzo, quindi le Ombre in vista sono sempre 3.
 - Nuova plancia: la Malga ha 4 uscite su 4 territori diversi, nessuna su un Lago. Nessun Lago sotto un borgo o davanti al suo ingresso.
 - «Scarica il PNP» nel menu: PDF da stampare, creato dall'app con i dati della versione in uso. Funziona anche senza internet (usa jspdf.umd.min.js, licenza MIT).
+
+## Novità v1.5
+- Niente più adiacenza: una tessera va su qualunque casella libera del suo colore.
