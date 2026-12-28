@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Solatìo e Bacìo</title>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <header>
-  <div><small>UN GIOCO DI DAVID SPADA E SIMONE LUCIANI · PROTOTIPO v1.2</small><h1>Solatìo e Bacìo</h1></div>
+  <div><small>UN GIOCO DI DAVID SPADA E SIMONE LUCIANI · PROTOTIPO v1.5</small><h1>Solatìo e Bacìo</h1></div>
   <nav>
     <button id="nav-menu" hidden>Menu</button>
     <button id="nav-rules">Come si gioca</button>
@@ -17,7 +17,7 @@
 </header>
 
 <main id="menu-view">
-  <section class="intro"><small>UNA VALLE TRA SOLE E OMBRA</small><h2>Sali al sole, scendi all’ombra.</h2><p>Prototipo con le regole v1.2: mazzo Luce da 54, mazzo Ombra da 16, 4 tramonti per giocatore, plancia 6×6 con 8 borghi.</p></section>
+  <section class="intro"><small>UNA VALLE TRA SOLE E OMBRA</small><h2>Sali al sole, scendi all’ombra.</h2><p>Prototipo con le regole v1.5: mazzo Luce da 54, mazzo Ombra da 24, l’Inverno arriva dopo 4 Ombre per giocatore, plancia 6×6 con 8 borghi.</p></section>
   <div class="menu-grid">
     <button class="menu-card" id="menu-resume" hidden><span class="sym">↻</span><h2>Riprendi</h2><p id="resume-text">Partita salvata su questo dispositivo.</p><span>Continua →</span></button>
     <button class="menu-card" id="menu-host-resume" hidden><span class="sym">⌂</span><h2>Riapri il tavolo</h2><p id="host-resume-text"></p><span>Riapri →</span></button>
@@ -26,13 +26,14 @@
     <button class="menu-card" data-mode="local"><span class="sym">♟</span><h2>Stesso schermo</h2><p>2–4 giocatori a turni sullo stesso computer.</p><span>Prepara →</span></button>
     <button class="menu-card night" data-mode="online"><span class="sym">⇄</span><h2>Online con codice</h2><p>Chi ospita apre un tavolo, gli altri entrano con il codice. Serve internet.</p><span>Apri o entra →</span></button>
     <button class="menu-card" id="menu-sim"><span class="sym">∑</span><h2>Simulazione tra automi</h2><p>Fai giocare gli automi tra loro molte volte e guarda le statistiche.</p><span>Simula →</span></button>
+    <button class="menu-card" id="menu-pnp"><span class="sym">✂</span><h2>Scarica il PNP</h2><p id="pnp-text">PDF da stampare e ritagliare: tessere, plancia, altimetri, slitte e regole di questa versione.</p><span>Scarica →</span></button>
     <button class="menu-card light" id="menu-light"><span class="sym">☀</span><h2>Mazzo Luce</h2><p>54 tessere, valori 2–9.</p><span>Sfoglia →</span></button>
-    <button class="menu-card night" id="menu-shadow"><span class="sym">☾</span><h2>Mazzo Ombra</h2><p>16 tessere, valori 1–5.</p><span>Sfoglia →</span></button>
+    <button class="menu-card night" id="menu-shadow"><span class="sym">☾</span><h2>Mazzo Ombra</h2><p>24 tessere, valori 1–5.</p><span>Sfoglia →</span></button>
   </div>
 </main>
 
 <main id="setup-view" hidden>
-  <section class="intro"><small id="setup-kicker">PREPARA IL TAVOLO</small><h2 id="setup-title">Chi gioca?</h2><p>Ogni giocatore porta 4 tramonti: ogni tessera Ombra presa ne consuma uno. Ognuno riceve una tessera Luce casuale, la piazza su una casella del suo colore e parte dalla sua quota.</p></section>
+  <section class="intro"><small id="setup-kicker">PREPARA IL TAVOLO</small><h2 id="setup-title">Chi gioca?</h2><p>Nella pila Ombra, sotto 4 tessere per giocatore, c’è l’Inverno: quando esce si completa il giro e la partita termina. Tutti partono da quota 5.</p></section>
   <div id="setup-local">
     <label class="field">Numero di giocatori
       <select id="player-count"><option value="2">2 giocatori</option><option value="3">3 giocatori</option><option value="4">4 giocatori</option></select>
@@ -92,7 +93,7 @@
     <div class="sim-actions"><button id="sim-csv-tiles">Scarica CSV delle tessere</button><button id="sim-csv-players">Scarica CSV dei giocatori</button></div>
     <section class="panel"><h3>PV medi per voce</h3><p class="hint">Media per giocatore a fine partita.</p><div id="sim-voci"></div></section>
     <section class="panel"><h3>PV per tessera</h3>
-      <p class="hint">Quanto ha fatto davvero ogni tessera presa, contro il target del foglio Excel. Le voci di gruppo sono divise tra le tessere: nel Pascolo metà dei punti dell'area va divisa per l'allargamento (ogni tessera uguale) e metà secondo le mucche che ogni tessera porta. Slitte = slitte prese o perse × PV per slitta. Tessera extra = quanto ha fatto la tessera presa con la Baita. La chiusura delle aree è a parte e non entra nei PV fatti, come nel foglio. Le tessere di partenza non sono contate.</p>
+      <p class="hint">Quanto ha fatto davvero ogni tessera presa, contro il target del foglio Excel. Le voci di gruppo sono divise tra le tessere: nel Pascolo metà dei punti dell'area va divisa per l'allargamento (ogni tessera uguale) e metà secondo le mucche che ogni tessera porta. Slitte = slitte prese o perse × PV per slitta. Tessera extra = quanto ha fatto la tessera presa con la Baita. La chiusura delle aree è a parte e non entra nei PV fatti, come nel foglio.</p>
       <label class="field inline">Mazzo<select id="sim-side"><option value="light">Luce</option><option value="shadow">Ombra</option></select></label>
       <div id="sim-cat"></div><div id="sim-per" class="scroll-x"></div></section>
     <section class="panel"><h3>Andamento della partita</h3><div id="sim-and"></div></section>
@@ -112,7 +113,7 @@
   <section class="status">
     <div><small id="turn-label"></small><h2 id="current-name"></h2><p id="message" role="status" aria-live="polite"></p></div>
     <div class="stats">
-      <div><strong id="stat-sunsets">0</strong><span>tramonti rimasti</span></div>
+      <div><strong id="stat-sunsets">0</strong><span>Ombre prima dell’Inverno</span></div>
       <div><strong id="stat-light">0</strong><span>Luce nel mazzo</span></div>
       <div><strong id="stat-score">0</strong><span>PV provvisori</span></div>
     </div>
@@ -138,7 +139,7 @@
       <button id="btn-ticket">Scendi di 1 · usa una slitta</button>
       <div id="selected" class="selected"></div>
       <button id="btn-skip" hidden>Rinuncia alla tessera della Baita</button>
-      <button id="btn-sunset" hidden>Nessuna mossa: fai tramontare il sole</button>
+      <button id="btn-sunset" hidden>Nessuna mossa: scarta un’Ombra dalla pila</button>
       <h3>Punteggio</h3>
       <table id="breakdown" class="breakdown"></table>
       <details><summary>Diario della partita</summary><ol id="log"></ol></details>
@@ -149,13 +150,13 @@
 
 <dialog id="rules">
   <h2>Come si gioca</h2>
-  <p><strong>Preparazione.</strong> Ogni giocatore ha la stessa plancia 6×6 con la Malga al centro. Si mescolano il mazzo Luce (54) e il mazzo Ombra (16). Display: 4 Luce e 3 Ombra, sempre riforniti. Il segnatempo parte da 4 tramonti per giocatore. Ognuno riceve una tessera Luce casuale, la piazza su una casella del suo colore (dove vuole) e mette l’altimetro sulla sua quota.</p>
-  <p><strong>Turno.</strong> Prendi una tessera: Luce solo con valore più alto della tua quota, Ombra solo con valore più basso. La lancetta va sul valore della tessera. Piazzala su una casella del suo colore, adiacente a una tua tessera o alla Malga; clicca una casella per provarla, clicca di nuovo per ruotarla, poi conferma. Prima di prendere puoi usare le slitte: ognuna ti fa scendere di 1 quota.</p>
+  <p><strong>Preparazione.</strong> Ogni giocatore ha la stessa plancia 6×6 con la Malga al centro. Si mescolano il mazzo Luce (54) e il mazzo Ombra (24). Display: 4 Luce e 3 Ombra, sempre riforniti. Prepara la pila Ombra: dopo le 3 in vista, conta 4 tessere per giocatore, mettici sotto la tessera Inverno e sotto ancora tutto il resto del mazzo. Tutti mettono l’altimetro a quota 5.</p>
+  <p><strong>Turno.</strong> Prendi una tessera: Luce solo con valore più alto della tua quota, Ombra solo con valore più basso. La lancetta va sul valore della tessera. Piazzala su una casella libera del suo colore, dove vuoi<span class="app-only">; clicca una casella per provarla, clicca di nuovo per ruotarla, poi conferma</span>. Prima di prendere puoi usare le slitte: ognuna ti fa scendere di 1 quota.</p>
   <p><strong>Luce.</strong> Pascolo: ogni area connessa vale tessere × mucche. Bosco: prendi N slitte (massimo 5). Lago: a fine partita moltiplica tutti i tuoi pesci per le aree chiuse della plancia (di qualunque tipo). Baita: prendi subito un’altra tessera di valore ≤ N, l’altimetro resta fermo. Colle, Cima o Vetta (secondo l’altitudine): «dalla vetta vedi…», obiettivo di fine partita.</p>
-  <p><strong>Ombra.</strong> Ogni Ombra presa consuma un tramonto. Lupi: ognuno toglie una mucca dalla sua area. Frana: perdi N slitte, −1 PV per ognuna che non puoi pagare. Palude: −N PV per ogni area incompleta toccata. Baita in rovina: −2N PV, oppure ripara spendendo N slitte (clicca la tessera sulla plancia). Nebbia: anti-obiettivo.</p>
+  <p><strong>Ombra.</strong> Ogni Ombra presa si rimpiazza dalla pila. Lupi: ognuno toglie una mucca dalla sua area. Frana: perdi N slitte, −2 PV per ognuna che non puoi pagare. Falco pescatore: ogni falco ti toglie un pesce, mai sotto zero. Baita in rovina: −2N PV, oppure ripara spendendo N slitte<span class="app-only"> (clicca la tessera sulla plancia)</span>. Nuvole: a fine partita sommi tutte le tue nuvole e perdi 1/3/6/10/15 PV per 1/2/3/4/5 nuvole (la sesta costa altri 6, e così via).</p>
   <p><strong>Aree chiuse.</strong> Ogni area della plancia riempita del tutto vale punti in base alle sue caselle: 1 casella 1 PV, 2 → 3, 3 → 6, 4 → 10, 5 → 15.</p>
-  <p><strong>Sentieri e borghi.</strong> Otto borghi stanno sui bordi della plancia, due per lato. Le tessere hanno 2, 3 o 4 segmenti di sentiero; laghi e paludi non ne hanno, quindi vanno aggirati. Quando un sentiero continuo collega un nuovo borgo alla Malga (che è un crocevia), prendi tante slitte quanti sono i borghi collegati: 1 per il primo, 2 per il secondo e così via. A fine partita la rete di sentieri collegata ai borghi vale 1 PV per tessera.</p>
-  <p><strong>Fine.</strong> Quando i tramonti arrivano a zero, si completa il giro e si contano i punti. Se non puoi prendere nulla, il sole tramonta comunque (consumi un tramonto) e torni a quota 1: è una regola provvisoria dell’app.</p>
+  <p><strong>Sentieri e borghi.</strong> Otto borghi stanno sui bordi della plancia, due per lato. Le tessere hanno 2, 3 o 4 segmenti di sentiero; le tessere Lago (anche il Falco) non ne hanno, ma non bloccano mai le uscite della Malga né l’ingresso dei borghi. Quando un sentiero continuo collega un nuovo borgo alla Malga (che è un crocevia), prendi tante slitte quanti sono i borghi collegati: 1 per il primo, 2 per il secondo e così via. A fine partita la rete di sentieri collegata ai borghi vale 1 PV per tessera.</p>
+  <p><strong>Fine.</strong> Quando rifornendo le Ombre esce la tessera Inverno, mettila da parte, pesca la tessera dopo, completa il giro e conta i punti. Se non puoi prendere nulla, scarti la prima tessera della pila Ombra e torni a quota 1<span class="app-only">: è una regola provvisoria dell’app</span>.</p>
   <button id="close-rules">Torna al gioco</button>
 </dialog>
 
@@ -169,10 +170,11 @@
 </dialog>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="data.js?v=13"></script>
-<script src="engine.js?v=13"></script>
-<script src="bot.js?v=13"></script>
-<script src="app.js?v=13"></script>
-<script src="sim.js?v=13"></script>
+<script src="data.js?v=16"></script>
+<script src="engine.js?v=16"></script>
+<script src="bot.js?v=16"></script>
+<script src="app.js?v=16"></script>
+<script src="sim.js?v=16"></script>
+<script src="pnp.js?v=16"></script>
 </body>
 </html>

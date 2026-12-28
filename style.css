@@ -133,3 +133,5 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
 .scroll-x{overflow-x:auto}
 .field.inline{flex-direction:row;align-items:center;gap:10px;margin:6px 0}
 .cat-pascolo{box-shadow:inset 5px 0 0 var(--pascolo)}.cat-bosco{box-shadow:inset 5px 0 0 var(--bosco)}.cat-lago{box-shadow:inset 5px 0 0 var(--lago)}.cat-baita{box-shadow:inset 5px 0 0 var(--baita)}.cat-vetta{box-shadow:inset 5px 0 0 var(--vetta)}
+
+.card.winter{background:#EAF2F6;color:#23414F;border:2px solid #7FA6B8}

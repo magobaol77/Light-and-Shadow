@@ -3,7 +3,11 @@ const Bot = (() => {
   const E = typeof module !== 'undefined' && typeof Engine === 'undefined' ? require('./engine.js') : Engine;
   const PATH_W = 0.8;           /* spinta a far crescere la rete di sentieri dalla Malga */
   const SHADOW_MARGIN = 3;      /* scende solo se l'Ombra conviene almeno di tanto rispetto alla Luce migliore */
-  const clone = s => JSON.parse(JSON.stringify(s));
+  /* Copia leggera per provare una mossa: solo il giocatore di turno, senza diario e con le prime tessere dei mazzi. */
+  const clone = s => ({ ...s, log: [], pending: s.pending && { ...s.pending },
+    offers: { light: [...s.offers.light], shadow: [...s.offers.shadow] },
+    decks: { light: s.decks.light.slice(0, 2), shadow: s.decks.shadow.slice(0, 3) },
+    players: s.players.map((p, i) => i === s.current ? { ...p, board: [...p.board], repaired: { ...p.repaired } } : p) });
   const value = p => E.score(p).total + p.tickets + PATH_W * E.connected(p.board).raw;
 
   function bestPlacement(s, me, side, tile) {
@@ -12,7 +16,7 @@ const Bot = (() => {
       if (rot > 0 && !tile.path || (tile.path === 'Nessuno' && rot > 0) || (tile.path === 'Incrocio' && rot > 0)) continue;
       const c = clone(s);
       if (!E.take(c, side, tile.id, i, rot)) continue;
-      const v = value(c.players[me]);
+      const v = value(c.players[me]) - 0.1 * (Math.abs(E.row(i) - 2) + Math.abs(E.col(i) - 2)); /* a parità, più vicino alla Malga */
       if (!best || v > best.v) best = { v, args: [side, tile.id, i, rot] };
     }
     return best;
@@ -20,15 +24,6 @@ const Bot = (() => {
 
   function choose(s) {
     const me = s.current, p = s.players[me];
-    if (s.phase === 'setup') {
-      let best = null;
-      for (const i of E.validCells(p, p.start, true)) for (let rot = 0; rot < 4; rot++) {
-        const c = clone(s); E.placeStart(c, i, rot);
-        const v = value(c.players[me]) - 0.3 * (Math.abs(E.row(i) - 2) + Math.abs(E.col(i) - 2));
-        if (!best || v > best.v) best = { v, args: [i, rot] };
-      }
-      return { name: 'placeStart', args: best.args };
-    }
     if (!s.pending) {
       for (let i = 0; i < E.CELLS; i++) {
         const c = p.board[i];

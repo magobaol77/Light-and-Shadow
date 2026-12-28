@@ -1,8 +1,8 @@
-/* Solatìo e Bacìo — interfaccia del prototipo v1.2: solitario, contro automi, stesso schermo, online con codice. */
+/* Solatìo e Bacìo — interfaccia del prototipo v1.5: solitario, contro automi, stesso schermo, online con codice. */
 const $ = id => document.getElementById(id);
-const KEY = 'solatio-bacio-app-v11';
-const HOST_KEY = 'solatio-bacio-host-v11';
-const GUEST_KEY = 'solatio-bacio-guest-v11';
+const KEY = 'solatio-bacio-app-v14';
+const HOST_KEY = 'solatio-bacio-host-v14';
+const GUEST_KEY = 'solatio-bacio-guest-v14';
 const COLORS = { Pascolo: 'pascolo', Bosco: 'bosco', Lago: 'lago', Baita: 'baita', Vetta: 'vetta', Malga: 'malga' };
 const BOT_NAMES = ['Automa Stambecco', 'Automa Marmotta', 'Automa Aquila'];
 const MODE_LABEL = { solo: 'Solitario', bots: 'Contro automi', local: 'Stesso schermo', online: 'Online' };
@@ -12,7 +12,7 @@ let mode = 'solo', setupMode = 'solo', botTimer = null;
 let setupNames = ['Giocatore 1', 'Giocatore 2', 'Giocatore 3', 'Giocatore 4'];
 
 /* ---------- salvataggi ---------- */
-function loadLocal() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.state && s.state.version === 4) return s; } catch (e) {} return null; }
+function loadLocal() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.state && s.state.version === 6) return s; } catch (e) {} return null; }
 function save() {
   try {
     if (mode === 'online') { if (net.host) localStorage.setItem(HOST_KEY, JSON.stringify({ code: net.code, seats: net.seats.map(seatLite), state, rev: net.rev })); return; }
@@ -30,7 +30,7 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = fa
 
 /* ---------- testi delle tessere ---------- */
 const altName = v => v <= 4 ? 'Colle' : v <= 7 ? 'Cima' : 'Vetta';
-const shortName = t => t.side === 'light' ? (t.cat === 'Vetta' ? altName(t.value) : t.cat) : ({ Pascolo: 'Lupi', Bosco: 'Frana', Lago: 'Palude', Baita: 'Baita in rovina', Vetta: 'Nebbia' })[t.cat];
+const shortName = t => t.side === 'light' ? (t.cat === 'Vetta' ? altName(t.value) : t.cat) : ({ Pascolo: 'Lupi', Bosco: 'Frana', Lago: 'Falco pescatore', Baita: 'Baita in rovina', Vetta: 'Nuvole' })[t.cat];
 function effectText(t) {
   if (t.side === 'light') {
     if (t.cat === 'Pascolo') return t.cows ? `${'🐄'.repeat(t.cows)} ${t.cows} mucc${t.cows === 1 ? 'a' : 'he'}` : 'Pascolo senza mucche';
@@ -40,10 +40,10 @@ function effectText(t) {
     if (t.cat === 'Vetta') return 'Dalla vetta vedi: ' + t.text;
   } else {
     if (t.cat === 'Pascolo') return `${'🐺'.repeat(t.n)} ${t.n} lup${t.n === 1 ? 'o' : 'i'}: −1 mucca ciascuno`;
-    if (t.cat === 'Bosco') return `Frana: perdi ${t.n} slitt${t.n === 1 ? 'a' : 'e'}`;
-    if (t.cat === 'Lago') return `Palude: −${t.n} per area incompleta toccata`;
+    if (t.cat === 'Bosco') return `Perdi ${t.n} slitt${t.n === 1 ? 'a' : 'e'}, −2 PV per ognuna che non paghi`;
+    if (t.cat === 'Lago') return `${'🦅'.repeat(t.n)} ${t.n} falc${t.n === 1 ? 'o' : 'hi'}: −1 pesce ciascuno`;
     if (t.cat === 'Baita') return `In rovina: −${2 * t.n} PV o ripara con ${t.n}`;
-    if (t.cat === 'Vetta') return 'Nebbia: ' + t.text;
+    if (t.cat === 'Vetta') return `${'☁️'.repeat(t.n)} ${t.n} nuvol${t.n === 1 ? 'a' : 'e'}: più ne hai, più PV perdi`;
   }
   return '';
 }
@@ -174,7 +174,6 @@ $('catalog-value').onchange = renderCatalog;
 /* ---------- partita ---------- */
 function selectedTile() {
   if (!selected) return null;
-  if (selected.side === 'start') return state.players[state.current].start;
   return state.offers[selected.side].find(t => t.id === selected.id) || null;
 }
 
@@ -182,12 +181,11 @@ function render() {
   if (!state) return;
   const cur = state.players[state.current], view = state.players[viewing] || cur;
   const mine = canIAct() && viewing === state.current;
-  if (state.phase === 'setup' && mine && !selected) selected = { side: 'start' };
   if (!mine) { selected = null; target = null; }
   const t = selectedTile();
-  $('turn-label').textContent = state.phase === 'setup' ? 'PREPARAZIONE' : state.phase === 'end' ? 'PARTITA CONCLUSA' : `TURNO ${state.turn}${state.endTriggered ? ' · ULTIMO GIRO' : ''} · ${MODE_LABEL[mode]}${mode === 'online' ? ' · tavolo ' + net.code : ''}`;
+  $('turn-label').textContent = state.phase === 'end' ? 'PARTITA CONCLUSA' : `TURNO ${state.turn}${state.endTriggered ? ' · ULTIMO GIRO' : ''} · ${MODE_LABEL[mode]}${mode === 'online' ? ' · tavolo ' + net.code : ''}`;
   const you = mode === 'online' && state.current === net.seat;
-  $('current-name').textContent = state.phase === 'end' ? 'Fine dell’estate' : you ? 'Tocca a te' : `Tocca a ${cur.name}`;
+  $('current-name').textContent = state.phase === 'end' ? 'È arrivato l’inverno' : you ? 'Tocca a te' : `Tocca a ${cur.name}`;
   $('stat-sunsets').textContent = Engine.sunsetsLeft(state);
   $('stat-light').textContent = state.decks.light.length;
   $('stat-score').textContent = Engine.score(view).total;
@@ -198,11 +196,10 @@ function render() {
   if (state.phase === 'end') msg = 'La partita è finita. Puoi guardare le plance o tornare al menu.';
   else if (isBot(state.current)) msg = `${cur.name} sta pensando…`;
   else if (!canIAct()) msg = `In attesa della mossa di ${cur.name}.`;
-  else if (state.phase === 'setup') msg = target !== null ? 'Clicca di nuovo la tessera per ruotarla, poi conferma la partenza.' : `Piazza la tessera di partenza su una casella ${t.cat} qualsiasi.`;
   else if (state.pending) msg = `Baita: prendi un’altra tessera di valore ≤ ${state.pending.max}. L’altimetro resta a ${cur.quota}.`;
   else if (t && target !== null) msg = `${shortName(t)} ${t.value}: clicca di nuovo la tessera sulla plancia per ruotarla, poi conferma.`;
   else if (t) msg = `${shortName(t)} ${t.value}: scegli una casella evidenziata.`;
-  else if (!Engine.anyTake(state)) msg = cur.tickets && cur.quota > 1 ? 'Nessuna tessera prendibile: usa una slitta per scendere.' : 'Nessuna tessera prendibile: fai tramontare il sole.';
+  else if (!Engine.anyTake(state)) msg = cur.tickets && cur.quota > 1 ? 'Nessuna tessera prendibile: usa una slitta per scendere.' : 'Nessuna tessera prendibile: scarta la prima tessera della pila Ombra e torna a quota 1.';
   else msg = `Quota ${cur.quota}: prendi una Luce sopra ${cur.quota} o un’Ombra sotto ${cur.quota}.`;
   $('message').textContent = msg;
 
@@ -229,8 +226,14 @@ function render() {
     if (!state.offers[side].length) $('offer-' + side).innerHTML = `<p class="empty-offer">${side === 'shadow' ? 'Nessuna Ombra rimasta' : 'Mazzo Luce esaurito'}</p>`;
   }
 
+  if (state.winter) {
+    const w = document.createElement('div'); w.className = 'card winter';
+    w.innerHTML = '<div class="card-head"><span class="value">❄</span><span class="cat">Inverno</span></div><p class="effect">Si completa il giro, poi la partita finisce.</p>';
+    $('offer-shadow').append(w);
+  }
+
   /* plancia */
-  const valid = new Set(mine && t ? Engine.validCells(view, t, state.phase === 'setup') : []);
+  const valid = new Set(mine && t ? Engine.validCells(view, t) : []);
   const board = $('board'); board.replaceChildren();
   const firstOfArea = {};
   for (let i = 0; i < Engine.CELLS; i++) { const a = Engine.areaOf(i); if (!(a in firstOfArea)) firstOfArea[a] = i; }
@@ -281,7 +284,7 @@ function render() {
   const own = mode === 'online' ? viewing === net.seat : viewing === state.current;
   $('board-title').textContent = `La valle di ${view.name}${own ? '' : ' (solo visione)'}`;
   $('board-count').textContent = `${view.board.filter(Boolean).length} tessere`;
-  $('board-hint').textContent = mine ? 'Ogni tessera va su una casella del suo colore, adiacente a una tua tessera o alla Malga. La Baita in rovina si ripara cliccandola. Collega i borghi sui bordi alla Malga con i sentieri.' : 'Stai guardando una plancia: puoi muovere solo nel tuo turno.';
+  $('board-hint').textContent = mine ? 'Ogni tessera va su una casella libera del suo colore, dove vuoi. La Baita in rovina si ripara cliccandola. Collega i borghi sui bordi alla Malga con i sentieri.' : 'Stai guardando una plancia: puoi muovere solo nel tuo turno.';
 
   /* altimetro */
   const q = view.quota || 1, pos = k => { const a = (225 - (k - 1) * 33.75) * Math.PI / 180; return [120 + 88 * Math.cos(a), 120 - 88 * Math.sin(a)]; };
@@ -299,11 +302,11 @@ function render() {
   /* tessera scelta */
   const box = $('selected'); box.replaceChildren();
   if (mine && t) {
-    const h = document.createElement('h3'); h.textContent = state.phase === 'setup' ? 'Tessera di partenza' : 'Tessera scelta';
+    const h = document.createElement('h3'); h.textContent = 'Tessera scelta';
     const rb = document.createElement('button'); rb.textContent = 'Ruota ⟳'; rb.onclick = () => { rot = (rot + 1) % 4; render(); };
     const cb = document.createElement('button'); cb.className = 'primary'; cb.textContent = target === null ? 'Scegli una casella' : 'Conferma piazzamento';
     cb.disabled = target === null;
-    cb.onclick = () => { const i = target; if (state.phase === 'setup') doAction('placeStart', [i, rot]); else doAction('take', [selected.side, selected.id, i, rot]); };
+    cb.onclick = () => { const i = target; doAction('take', [selected.side, selected.id, i, rot]); };
     const row = document.createElement('div'); row.className = 'row'; row.append(rb, cb);
     box.append(h, tileCard(t, { rot }), row);
   }
@@ -333,7 +336,7 @@ $('end-close').onclick = () => $('end').close();
 $('end-menu').onclick = () => { $('end').close(); if (mode === 'online') net.leave(); renderMenu(); };
 
 /* ---------- online con codice: collegamento diretto tra i browser (PeerJS), come in Forza Quattro Terre ---------- */
-const PEER_PREFIX = 'solatiobacio-v11-';
+const PEER_PREFIX = 'solatiobacio-v15-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const seatLite = s => ({ kind: s.kind, name: s.name, online: !!s.online });
 
