@@ -5,10 +5,11 @@ function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 42949
 
 function playRandom(n, seed) {
   const r = rng(seed), s = E.create(Array.from({ length: n }, (_, i) => 'G' + (i + 1)), r);
-  while (s.phase === 'setup') { const p = E.player(s), cells = E.validCells(p, p.start, true); assert(cells.length, 'partenza senza caselle'); E.placeStart(s, cells[Math.floor(r() * cells.length)], 0); }
+  assert(s.players.every(p => p.quota === 5 && p.board.every(c => !c)), 'si parte da quota 5 con la plancia vuota');
+  assert(s.decks.shadow.length === 4 * n && s.offers.shadow.length === 3, 'pila Ombra: 4 per giocatore + 3 in vista');
   let guard = 0;
   while (s.phase === 'play' && guard++ < 2000) {
-    if (s.decks.shadow.length) assert(s.offers.shadow.length === 3, 'display Ombra non pieno');
+    assert(s.endTriggered || s.offers.shadow.length === 3, 'display Ombra non pieno (' + n + ' giocatori)');
     const opts = [...s.offers.light.map(t => ['light', t]), ...s.offers.shadow.map(t => ['shadow', t])].filter(([, t]) => E.canTake(s, t));
     if (!opts.length) {
       if (s.pending) { E.skipBonus(s); continue; }
@@ -18,6 +19,7 @@ function playRandom(n, seed) {
     const [side, t] = opts[Math.floor(r() * opts.length)], cells = E.validCells(E.player(s), t);
     assert(E.take(s, side, t.id, cells[Math.floor(r() * cells.length)], Math.floor(r() * 4)), 'presa rifiutata');
   }
+  assert(s.decks.shadow.length === 0, 'fine partita con la pila non finita');
   assert(s.phase === 'end', `partita non finita (${n} giocatori, seme ${seed})`);
   return s;
 }
@@ -64,4 +66,12 @@ p.board[6] = { tile: E.data.SHADOW_TILES.find(t => t.cat === 'Pascolo' && t.n ==
   q.board[E.AREAS['L1'][0]] = { tile: l2, rot: 0 }; q.board[E.AREAS['L1'][1]] = { tile: l1, rot: 0 };
   q.board[E.AREAS['G2'][0]] = { tile: D.LIGHT_TILES.find(x => x.cat === 'Vetta'), rot: 0 };
   assert(E.score(q).rows.find(r => r[0].startsWith('Laghi'))[1] === 6, 'Laghi: 3 pesci × 2 aree chiuse'); }
+{ const D = E.data, s = E.create(['F'], rng(5)), q = s.players[0], find = (side, cat, n) => (side === 'light' ? D.LIGHT_TILES : D.SHADOW_TILES).find(x => x.cat === cat && (n === undefined || x.n === n));
+  const L = [...E.AREAS['L1'], ...E.AREAS['L2']], G = ['G1', 'G4'].flatMap(a => E.AREAS[a]), val = n => E.score(q).rows.find(r => r[0].startsWith(n))[1];
+  for (const c of ['Bosco', 'Baita', 'Lago', 'Vetta', 'Pascolo']) assert(E.validCells(q, find('light', c)).length === Object.entries(E.AREAS).filter(([k]) => E.CAT_OF[k[0]] === c).flatMap(x => x[1]).length, 'prima tessera libera: ' + c);
+  q.board[L[0]] = { tile: find('light', 'Lago', 2), rot: 0 }; q.board[L[1]] = { tile: find('shadow', 'Lago', 1), rot: 0 };
+  assert(val('Laghi') === 1, 'un falco toglie un pesce'); q.board[L[2]] = { tile: find('shadow', 'Lago', 3), rot: 0 }; assert(val('Laghi') === 0, 'pesci mai sotto zero');
+  q.board[G[0]] = { tile: find('shadow', 'Vetta', 3), rot: 0 }; assert(val('Nuvole') === -6, '3 nuvole = -6'); q.board[G[1]] = { tile: find('shadow', 'Vetta', 2), rot: 0 }; assert(val('Nuvole') === -15, '5 nuvole = -15');
+  q.debt = 2; assert(val('Debito') === -4, 'frana: -2 per slitta non pagata');
+  assert(D.SHADOW_TILES.length === 24, 'mazzo Ombra da 24'); }
 console.log('Tutte le prove superate.');

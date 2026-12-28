@@ -1,29 +1,27 @@
-# Solatìo e Bacìo — prototipo v1.2
+# Solatìo e Bacìo — prototipo v1.3
 
 Apri `index.html` (o fai doppio clic su `Apri il gioco.cmd`). Funziona senza connessione e salva la partita su questo computer.
 
 ## Cosa c'è
 - Solitario e 2–4 giocatori a turni sullo stesso schermo.
-- Catalogo dei mazzi Luce (54) e Ombra (16).
-- Plancia 6×6 uguale per tutti, con Malga al centro e 4 punti panoramici.
+- Catalogo dei mazzi Luce (54) e Ombra (24).
+- Plancia 6×6 uguale per tutti, con Malga al centro e 8 borghi.
 - Annulla, salvataggio automatico, punteggio provvisorio sempre visibile.
 
 ## Da dove vengono i dati
-`data.js` è generato da `Solatìo e Bacìo - tessere Luce e Ombra v1.2.xlsx`. Se cambi il foglio, i dati dell'app non si aggiornano da soli.
+`data.js` è generato da `Solatìo e Bacìo - tessere Luce e Ombra v1.3.xlsx`. Se cambi il foglio, i dati dell'app non si aggiornano da soli.
 
 ## Regole implementate
-- Partenza: ogni giocatore riceve una tessera Luce casuale, la piazza su una casella del suo colore (ovunque) e parte dalla sua quota. Una Baita di partenza non dà la tessera extra; un Bosco dà i suoi slitte.
-- Display: 4 Luce e 3 Ombra, sempre riforniti dal mazzo intero. Segnatempo: 4 tramonti per giocatore; ogni Ombra presa ne consuma uno.
+- Partenza: plancia vuota, tutti a quota 5. La prima tessera va su qualunque casella del suo colore, le altre accanto a una propria tessera o alla Malga.
+- Display: 4 Luce e 3 Ombra. La pila Ombra è il segnatempo: 4 tessere per giocatore, prese a caso dal mazzo da 24, oltre alle 3 in vista.
 - Luce sopra la quota, Ombra sotto. Slitte: un passo giù per slitta, massimo 5 slitte.
-- Piazzamento su casella del proprio colore, adiacente a una propria tessera o alla Malga. Clicca una casella per provare la tessera, cliccala di nuovo per ruotarla (o tasto R), poi conferma.
-- Fine: quando i tramonti arrivano a zero si completa il giro.
-- Punteggio: aree chiuse (1/3/6/10/15 per aree da 1-5 caselle), Pascoli (tessere × mucche, i lupi tolgono mucche), Laghi (pesci × aree chiuse), sentieri continui tra due punti panoramici (1 PV per tessera), obiettivi del Borgo, slitte avanzate, Lamentele, Paludi, Baite in rovina (−2N se non riparate), debito da frana.
+- Clicca una casella per provare la tessera, cliccala di nuovo per ruotarla (o tasto R), poi conferma.
+- Fine: quando la pila Ombra finisce si completa il giro. Le Ombre ancora in vista si possono prendere.
+- Punteggio: aree chiuse (1/3/6/10/15 per 1-5 caselle), Pascoli (tessere × mucche), Laghi (pesci × aree chiuse), sentieri verso i borghi (1 PV per tessera), obiettivi delle Vette, slitte avanzate.
+- Ombra: Lupi (−1 mucca ciascuno), Frana (perdi N slitte, −2 PV per ognuna non pagata), Falco pescatore (−1 pesce ciascuno, mai sotto zero), Baita in rovina (−2N PV o ripari con N slitte), Nuvole (perdi 1/3/6/10/15 PV per 1/2/3/4/5 nuvole in tutto).
 
 ## Scelte provvisorie dell'app (da decidere al tavolo)
-- Se un giocatore non può prendere nulla e non ha slitte utili, consuma comunque un tramonto e torna a quota 1.
-- La Palude conta le aree incomplete della sua casella e delle quattro vicine.
-- Le "aree" del Pascolo sono gruppi connessi di tessere Pascolo; le "aree" per Lago, obiettivi e Lamentele sono le aree stampate sulla plancia.
-- Sentieri: la Malga è un crocevia ma non conta come tessera.
+- Se un giocatore non può prendere nulla e non ha slitte utili, scarta la prima Ombra della pila e torna a quota 1.
 
 ## Prove
 `node test.cjs` gioca 800 partite casuali (1–4 giocatori) e verifica che finiscano tutte.
@@ -67,3 +65,10 @@ Dal menu, «Simulazione tra automi»: scegli quanti giocatori e quante partite, 
 - Il mazzo Luce passa da 56 a 54 tessere: via i due Laghi da 2 (uno era senza pesci). Il Lago da 4 passa al valore 3.
 - Le tessere non sono più 7 per ogni valore: 5 da 2, 8 da 3, 6 da 4, 7 per ogni valore da 5 a 9.
 - Laghi: 1 pesce sul valore 3, 2 pesci sui valori 5 e 6.
+
+## Novità v1.3
+- Niente tessera di partenza: si parte da quota 5, prima tessera libera sul suo colore.
+- La pila Ombra (4 per giocatore + 3 in vista) sostituisce il contatore dei tramonti.
+- Mazzo Ombra da 16 a 24 tessere.
+- La Palude diventa Falco pescatore, la Nebbia diventa Nuvole. Frana: −2 PV per slitta non pagata (prima −1).
+- Le partite salvate con le versioni precedenti non si possono riprendere.

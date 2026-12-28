@@ -3,7 +3,7 @@ const Sim = (() => {
   const E = typeof module !== 'undefined' && typeof Engine === 'undefined' ? require('./engine.js') : Engine;
   const B = typeof module !== 'undefined' && typeof Bot === 'undefined' ? require('./bot.js') : Bot;
   const TARGET = { light: v => 1.45 * v - 0.2, shadow: v => 1.03 * v - 6.95 }; /* stesse curve del foglio Excel */
-  const ONAME = { Pascolo: 'Lupi', Bosco: 'Frana', Lago: 'Palude', Baita: 'Baita in rovina', Vetta: 'Nebbia' };
+  const ONAME = { Pascolo: 'Lupi', Bosco: 'Frana', Lago: 'Falco pescatore', Baita: 'Baita in rovina', Vetta: 'Nuvole' };
   const CATS = ['Pascolo', 'Bosco', 'Lago', 'Baita', 'Vetta'];
 
   /* Gioca una partita tra automi e registra ogni tessera presa e ogni azione. */
@@ -21,7 +21,7 @@ const Sim = (() => {
       if (m.name === 'spendTicket') a.ticketsUsed++;
       if (m.name === 'forcedSunset') a.sunsetsForced++;
       if (m.name === 'repair') { a.repairs++; const e = tiles.find(t => t.seat === seat && t.cell === m.args[0]); if (e) e.slitte -= e.tile.n; }
-      if (m.name === 'placeStart' || m.name === 'take') {
+      if (m.name === 'take') {
         const cell = p.board.findIndex((c, i) => c && !before.board[i]);
         const t = p.board[cell].tile;
         const vGain = (() => { let g = 0, tk = before.tickets; for (let v = before.villages + 1; v <= p.villages; v++) g += Math.min(E.MAX_TICKETS - tk, v); return g; })();
@@ -29,7 +29,7 @@ const Sim = (() => {
         let slitte = 0;
         if (t.side === 'light' && t.cat === 'Bosco') { slitte = Math.min(E.MAX_TICKETS - before.tickets, t.n); a.lostCap += t.n - slitte; }
         if (t.side === 'shadow' && t.cat === 'Bosco') slitte = -Math.min(before.tickets, t.n) - (p.debt - before.debt);
-        const e = { game, players: n, seat, cell, tile: t, start: m.name === 'placeStart', bonus: before.pending, turn: s.turn, slitte, extra: null };
+        const e = { game, players: n, seat, cell, tile: t, bonus: before.pending, turn: s.turn, slitte, extra: null };
         tiles.push(e);
         if (m.name === 'take') {
           if (before.pending) { a.bonus++; if (lastBaita[seat]) lastBaita[seat].extra = e; }
@@ -65,7 +65,7 @@ const Sim = (() => {
     for (const side of ['light', 'shadow']) for (const cat of CATS) {
       const vals = [...new Set(tiles.filter(e => e.tile.side === side && e.tile.cat === cat).map(e => e.tile.value))].sort((a, b) => a - b);
       for (const v of vals) {
-        const g = tiles.filter(e => e.tile.side === side && e.tile.cat === cat && e.tile.value === v && !e.start);
+        const g = tiles.filter(e => e.tile.side === side && e.tile.cat === cat && e.tile.value === v);
         if (!g.length) continue;
         const pv = avg(g, e => pvOf(e, slittaPV) + extraPV(e));
         per.push({ side, cat, name: side === 'light' ? cat : ONAME[cat], value: v, n: g.length, perGame: g.length / games.length,
@@ -82,7 +82,7 @@ const Sim = (() => {
       ['Tessere extra dalla Baita', byN(p => p.bonus)],
       ['Quota media delle tessere prese', byN(p => (p.light + p.shadow) ? p.quotaSum / (p.light + p.shadow) : 0)],
       ['Slitte usate per scendere', byN(p => p.ticketsUsed)],
-      ['Tramonti forzati (nulla da prendere)', byN(p => p.sunsetsForced)],
+      ['Turni senza tessere prendibili', byN(p => p.sunsetsForced)],
       ['Slitte ricevute dai borghi', byN(p => p.villageTickets)],
       ['Slitte perse per il massimo di 5', byN(p => p.lostCap)],
       ['Baite in rovina riparate', byN(p => p.repairs)],
@@ -99,16 +99,16 @@ const Sim = (() => {
   const num = x => typeof x === 'number' ? (Number.isInteger(x) ? String(x) : x.toFixed(2).replace('.', ',')) : x;
   const csv = rows => '\uFEFF' + rows.map(r => r.map(x => { const v = num(x ?? ''); return /[;"\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v; }).join(';')).join('\r\n');
   function csvTiles(sum, slittaPV) {
-    const head = ['partita', 'giocatori', 'posto', 'turno', 'id', 'versante', 'categoria', 'valore', 'partenza', 'presa con Baita', 'PV pascolo', 'PV lago', 'PV vetta', 'PV sentiero', 'PV malus', 'slitte', 'PV tessera extra', 'PV tessera (senza chiusura)', 'PV chiusura area', 'target', 'scarto'];
+    const head = ['partita', 'giocatori', 'posto', 'turno', 'id', 'versante', 'categoria', 'valore', 'presa con Baita', 'PV pascolo', 'PV lago', 'PV vetta', 'PV sentiero', 'PV malus', 'slitte', 'PV tessera extra', 'PV tessera (senza chiusura)', 'PV chiusura area', 'target', 'scarto'];
     return csv([head, ...sum.tiles.map(e => {
       const extra = e.extra ? pvOf(e.extra, slittaPV) : 0, pv = pvOf(e, slittaPV) + extra, tg = TARGET[e.tile.side](e.tile.value);
-      return [e.game + 1, e.players, e.seat + 1, e.turn, e.tile.id, e.tile.side === 'light' ? 'Luce' : 'Ombra', e.tile.side === 'light' ? e.tile.cat : ONAME[e.tile.cat], e.tile.value, e.start ? 'sì' : '', e.bonus ? 'sì' : '',
+      return [e.game + 1, e.players, e.seat + 1, e.turn, e.tile.id, e.tile.side === 'light' ? 'Luce' : 'Ombra', e.tile.side === 'light' ? e.tile.cat : ONAME[e.tile.cat], e.tile.value, e.bonus ? 'sì' : '',
         e.pascolo, e.lago, e.vetta, e.sentiero, e.malus, e.slitte, extra, pv, e.chiusura, tg, pv - tg];
     })]);
   }
   function csvPlayers(sum) {
     const rowsHead = sum.players[0].rows.map(r => r[0].replace(/ \(.*\)$/, ''));
-    const head = ['partita', 'giocatori', 'posto', 'punteggio', 'vittoria', ...rowsHead, 'tessere', 'Luce prese', 'Ombra prese', 'extra Baita', 'slitte usate', 'tramonti forzati', 'slitte dai borghi', 'borghi', 'aree complete', 'slitte rimaste'];
+    const head = ['partita', 'giocatori', 'posto', 'punteggio', 'vittoria', ...rowsHead, 'tessere', 'Luce prese', 'Ombra prese', 'extra Baita', 'slitte usate', 'turni a vuoto', 'slitte dai borghi', 'borghi', 'aree complete', 'slitte rimaste'];
     return csv([head, ...sum.players.map(p => [p.game + 1, p.players, p.seat + 1, p.score, p.win, ...p.rows.map(r => r[1]), p.tiles, p.light, p.shadow, p.bonus, p.ticketsUsed, p.sunsetsForced, p.villageTickets, p.villages, p.complete, p.ticketsEnd])]);
   }
 

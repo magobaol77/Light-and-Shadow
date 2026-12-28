@@ -8,11 +8,12 @@ const Bot = (() => {
 
   function bestPlacement(s, me, side, tile) {
     let best = null;
+    const first = s.players[me].board.every(c => !c); /* prima tessera: meglio vicino alla Malga */
     for (const i of E.validCells(s.players[me], tile)) for (let rot = 0; rot < 4; rot++) {
       if (rot > 0 && !tile.path || (tile.path === 'Nessuno' && rot > 0) || (tile.path === 'Incrocio' && rot > 0)) continue;
       const c = clone(s);
       if (!E.take(c, side, tile.id, i, rot)) continue;
-      const v = value(c.players[me]);
+      const v = value(c.players[me]) - (first ? 0.3 * (Math.abs(E.row(i) - 2) + Math.abs(E.col(i) - 2)) : 0);
       if (!best || v > best.v) best = { v, args: [side, tile.id, i, rot] };
     }
     return best;
@@ -20,15 +21,6 @@ const Bot = (() => {
 
   function choose(s) {
     const me = s.current, p = s.players[me];
-    if (s.phase === 'setup') {
-      let best = null;
-      for (const i of E.validCells(p, p.start, true)) for (let rot = 0; rot < 4; rot++) {
-        const c = clone(s); E.placeStart(c, i, rot);
-        const v = value(c.players[me]) - 0.3 * (Math.abs(E.row(i) - 2) + Math.abs(E.col(i) - 2));
-        if (!best || v > best.v) best = { v, args: [i, rot] };
-      }
-      return { name: 'placeStart', args: best.args };
-    }
     if (!s.pending) {
       for (let i = 0; i < E.CELLS; i++) {
         const c = p.board[i];
